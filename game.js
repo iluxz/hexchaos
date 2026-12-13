@@ -153,6 +153,12 @@ const Game = {
       this.achievements = new Set(s.achievements || []);
       this.secretsFound = new Set(s.secrets || []);
       this.titleClicks = s.titleClicks || 0;
+      this.coins = s.coins || 0;
+      this.totalCoinsEarned = s.totalCoinsEarned || 0;
+      this.level = s.level || 1;
+      this.xp = s.xp || 0;
+      this.ownedItems = new Set(s.ownedItems || []);
+      this.powerups = s.powerups || { extraAttempt: 0, hintReveal: 0, timeFreeze: 0 };
     } catch {
       this.completed = Array(this.puzzles.length).fill(false);
       this.stars = Array(this.puzzles.length).fill(0);
@@ -166,6 +172,12 @@ const Game = {
       achievements: [...this.achievements],
       secrets: [...this.secretsFound],
       titleClicks: this.titleClicks,
+      coins: this.coins,
+      totalCoinsEarned: this.totalCoinsEarned,
+      level: this.level,
+      xp: this.xp,
+      ownedItems: [...this.ownedItems],
+      powerups: this.powerups,
     }));
   },
 
@@ -647,6 +659,10 @@ const Game = {
     const done = this.completed.filter(Boolean).length;
     document.getElementById('puzzle-progress').textContent = `${done}/${this.puzzles.length} complete`;
     document.getElementById('ach-progress').textContent = `${this.achievements.size} unlocked`;
+    const coinEl = document.getElementById('coin-display');
+    if (coinEl) coinEl.textContent = `${this.coins} coins`;
+    const lvlEl = document.getElementById('level-display');
+    if (lvlEl) lvlEl.textContent = `LEVEL ${this.level} — ${this.xp}/${this.xpForLevel(this.level)} XP`;
     const btn = document.getElementById('freeroam-btn');
     if (done === 8) {
       btn.classList.remove('locked');
@@ -1295,10 +1311,10 @@ const Game = {
       this.stars[this.current] = Math.max(this.stars[this.current], stars);
       this.saveProgress();
       
-      // Show time + combo in result
+      // Show time + combo + coins in result
       const timeStr = `${Math.floor(this.puzzleTimer/60)}:${(this.puzzleTimer%60).toString().padStart(2,'0')}`;
       const resultInfo = document.getElementById('result-info');
-      if (resultInfo) resultInfo.textContent = `time: ${timeStr} | max combo: ${this.maxCombo} | attempts: ${this.attemptsUsed}`;
+      if (resultInfo) resultInfo.textContent = `time: ${timeStr} | combo: ${this.maxCombo} | +${coinsEarned} coins | +${stars * 10 + this.puzzles[this.current].diff * 5} XP`;
       
       Sfx.success();
       this.showResult(true, stars);
@@ -2138,6 +2154,181 @@ const Game = {
       document.getElementById('graph-status').style.color = 'var(--red)';
       if (this.attemptsLeft <= 0) this.showResult(false, 0);
     }
+  },
+
+  // ═══════════════ REWARD SYSTEM ═══════════════
+  coins: 0,
+  totalCoinsEarned: 0,
+  level: 1,
+  xp: 0,
+  streak: 0,
+  lastPlayDate: null,
+  ownedItems: new Set(),
+  equippedItems: {},
+  powerups: { extraAttempt: 0, hintReveal: 0, timeFreeze: 0 },
+
+  xpForLevel(l) { return l * 100; },
+
+  addXP(amount) {
+    this.xp += amount;
+    this.totalCoinsEarned += 0; // placeholder
+    while (this.xp >= this.xpForLevel(this.level)) {
+      this.xp -= this.xpForLevel(this.level);
+      this.level++;
+      this.unlockAchievement('level_' + this.level, 'Level ' + this.level + ' Reached');
+      // Level up reward: coins
+      const bonus = this.level * 10;
+      this.coins += bonus;
+      this.showToast('LEVEL UP!', `Level ${this.level}! +${bonus} chaos coins`);
+    }
+    this.saveProgress();
+  },
+
+  addCoins(amount) {
+    this.coins += amount;
+    this.totalCoinsEarned += amount;
+    this.saveProgress();
+  },
+
+  spendCoins(amount) {
+    if (this.coins < amount) return false;
+    this.coins -= amount;
+    this.saveProgress();
+    return true;
+  },
+
+  showToast(title, msg) {
+    const toast = document.getElementById('toast');
+    document.getElementById('toast-title').textContent = title;
+    document.getElementById('toast-msg').textContent = msg;
+    toast.classList.add('show');
+    setTimeout(() => toast.classList.remove('show'), 3000);
+  },
+
+  // Calculate coins earned from a puzzle solution
+  calculateReward(stars, attemptsUsed, puzzleDiff, maxCombo, timeTaken, parTime) {
+    let coins = 0;
+    coins += stars * 10;                          // 10-30 from stars
+    coins += puzzleDiff * 5;                       // 5-25 from difficulty
+    if (attemptsUsed === 0) coins += 20;           // perfect bonus
+    if (timeTaken <= parTime) coins += 15;         // speed bonus
+    coins += Math.floor(maxCombo * 2);             // combo bonus
+    return coins;
+  },
+
+  // ═══════════════ SHOP ITEMS ═══════════════
+  shopItems: [
+    // COSMETICS - THEMES
+    { id: 'theme_neon', name: 'Neon Glow', category: 'theme', price: 50, desc: 'cyan/magenta neon theme', type: 'theme', data: { bg: '#0a0014', bg2: '#12001f', bg3: '#1a002a', accent: '#00ffff', text: '#e0e0ff' } },
+    { id: 'theme_forest', name: 'Forest', category: 'theme', price: 50, desc: 'deep green woodland theme', type: 'theme', data: { bg: '#0a120a', bg2: '#121a12', bg3: '#1a2a1a', accent: '#44ff88', text: '#c0e0c0' } },
+    { id: 'theme_sunset', name: 'Sunset', category: 'theme', price: 50, desc: 'warm orange/pink theme', type: 'theme', data: { bg: '#1a0a0a', bg2: '#2a1212', bg3: '#3a1a1a', accent: '#ff8844', text: '#e0c0c0' } },
+    { id: 'theme_ocean', name: 'Deep Ocean', category: 'theme', price: 75, desc: 'deep blue abyss theme', type: 'theme', data: { bg: '#0a0a1a', bg2: '#12122a', bg3: '#1a1a3a', accent: '#4488ff', text: '#c0d0ff' } },
+    { id: 'theme_void', name: 'Void', category: 'theme', price: 100, desc: 'pure black and white', type: 'theme', data: { bg: '#000000', bg2: '#0a0a0a', bg3: '#141414', accent: '#ffffff', text: '#cccccc' } },
+
+    // COSMETICS - BYTE COLORS
+    { id: 'color_gold', name: 'Gold Bytes', category: 'bytes', price: 40, desc: 'golden hex values', type: 'byteColor', data: { normal: '#ffd700', changed: '#ff6600' } },
+    { id: 'color_cyan', name: 'Cyan Bytes', category: 'bytes', price: 40, desc: 'cyan hex values', type: 'byteColor', data: { normal: '#00ffff', changed: '#ff00ff' } },
+    { id: 'color_matrix', name: 'Matrix', category: 'bytes', price: 75, desc: 'green rain effect', type: 'byteColor', data: { normal: '#00ff41', changed: '#ff0041' } },
+
+    // COSMETICS - EFFECTS
+    { id: 'fx_sparkle', name: 'Sparkle Trail', category: 'effects', price: 60, desc: 'particles follow cursor', type: 'effect', data: 'sparkle' },
+    { id: 'fx_rainbow', name: 'Rainbow Combo', category: 'effects', price: 80, desc: 'combo text cycles colors', type: 'effect', data: 'rainbow' },
+    { id: 'fx_shake_more', name: 'Extra Shake', category: 'effects', price: 30, desc: 'screen shakes harder on wrong', type: 'effect', data: 'hardshake' },
+
+    // GAMEPLAY UNLOCKS
+    { id: 'mode_speedrun', name: 'Speedrun Mode', category: 'gameplay', price: 150, desc: 'global timer across all puzzles', type: 'mode', data: 'speedrun' },
+    { id: 'mode_nohint', name: 'No Hint Mode', category: 'gameplay', price: 100, desc: 'hints never appear,2x coins', type: 'mode', data: 'nohint' },
+    { id: 'mode_hardcore', name: 'Hardcore', category: 'gameplay', price: 200, desc: '1 attempt per puzzle, 3x coins', type: 'mode', data: 'hardcore' },
+
+    // POWER-UPS (consumable)
+    { id: 'pu_extra_attempt', name: '+1 Attempt', category: 'powerup', price: 15, desc: 'buy extra attempt in current puzzle', type: 'powerup', data: 'extraAttempt', consumable: true },
+    { id: 'pu_hint_reveal', name: 'Hint Reveal', category: 'powerup', price: 20, desc: 'instantly show the hint', type: 'powerup', data: 'hintReveal', consumable: true },
+    { id: 'pu_time_freeze', name: 'Time Freeze', category: 'powerup', price: 25, desc: 'pause the timer for 30 seconds', type: 'powerup', data: 'timeFreeze', consumable: true },
+    { id: 'pu_double_coins', name: '2x Coins', category: 'powerup', price: 30, desc: 'double coin reward on next solve', type: 'powerup', data: 'doubleCoins', consumable: true },
+  ],
+
+  buyItem(id) {
+    const item = this.shopItems.find(i => i.id === id);
+    if (!item) return false;
+    if (this.ownedItems.has(id) && !item.consumable) return false;
+    if (!this.spendCoins(item.price)) {
+      this.showToast('NOT ENOUGH', `need ${item.price} chaos coins`);
+      return false;
+    }
+    if (item.consumable) {
+      this.powerups[item.data] = (this.powerups[item.data] || 0) + 1;
+    } else {
+      this.ownedItems.add(id);
+    }
+    this.showToast('PURCHASED', item.name);
+    Sfx.success();
+    this.saveProgress();
+    return true;
+  },
+
+  usePowerup(type) {
+    if ((this.powerups[type] || 0) <= 0) return false;
+    this.powerups[type]--;
+    this.saveProgress();
+    return true;
+  },
+
+  // ═══════════════ SHOP UI ═══════════════
+  showShop() {
+    const el = document.getElementById('shop-content');
+    if (!el) return;
+    el.innerHTML = '';
+    
+    // Header
+    const header = document.createElement('div');
+    header.style.cssText = 'display:flex;justify-content:space-between;align-items:center;margin-bottom:16px';
+    header.innerHTML = `
+      <span style="color:var(--yellow);font-size:18px;letter-spacing:2px">CHAOS SHOP</span>
+      <span style="color:var(--yellow);font-size:16px">🪙 ${this.coins}</span>
+    `;
+    el.appendChild(header);
+
+    // Categories
+    const categories = ['theme', 'bytes', 'effects', 'gameplay', 'powerup'];
+    const catNames = { theme: 'THEMES', bytes: 'BYTE COLORS', effects: 'EFFECTS', gameplay: 'GAMEPLAY', powerup: 'POWER-UPS' };
+
+    for (const cat of categories) {
+      const items = this.shopItems.filter(i => i.category === cat);
+      if (items.length === 0) continue;
+
+      const section = document.createElement('div');
+      section.style.cssText = 'margin-bottom:16px';
+      section.innerHTML = `<div style="color:var(--dim);font-size:11px;letter-spacing:3px;margin-bottom:8px">${catNames[cat]}</div>`;
+      
+      const grid = document.createElement('div');
+      grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px';
+
+      for (const item of items) {
+        const owned = this.ownedItems.has(item.id);
+        const canAfford = this.coins >= item.price;
+        const card = document.createElement('div');
+        card.style.cssText = `background:var(--bg2);border:1px solid ${owned ? 'var(--green)' : canAfford ? 'var(--dim)' : '#222'};padding:10px;cursor:${canAfford || owned ? 'pointer' : 'not-allowed'};opacity:${owned || canAfford ? '1' : '0.4'}`;
+        
+        if (owned && !item.consumable) {
+          card.innerHTML = `<div style="color:var(--green);font-size:13px">✓ ${item.name}</div><div style="color:var(--dim);font-size:11px">${item.desc}</div>`;
+        } else {
+          const count = item.consumable ? (this.powerups[item.data] || 0) : 0;
+          card.innerHTML = `
+            <div style="color:var(--text);font-size:13px">${item.name}${count > 0 ? ` <span style="color:var(--yellow)">x${count}</span>` : ''}</div>
+            <div style="color:var(--dim);font-size:11px;margin:4px 0">${item.desc}</div>
+            <div style="color:${canAfford ? 'var(--yellow)' : 'var(--red)'};font-size:12px">🪙 ${item.price}</div>
+          `;
+          if (canAfford) {
+            card.onclick = () => { this.buyItem(item.id); this.showShop(); };
+          }
+        }
+        grid.appendChild(card);
+      }
+      section.appendChild(grid);
+      el.appendChild(section);
+    }
+
+    this.showScreen('shop-screen');
   },
 
   // ---- UPDATE LOG ----
