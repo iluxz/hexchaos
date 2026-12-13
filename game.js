@@ -120,7 +120,7 @@ const Game = {
     'changed bytes appear in <span class="highlight" style="color:var(--changed)">orange/red</span> so you can track them<br><br><span style="font-size:16px"><span style="color:var(--hex)">48</span> <span style="color:var(--changed)">F4</span> <span style="color:var(--hex)">6C</span> <span style="color:var(--changed)">A2</span></span><br><span style="color:var(--dim);font-size:13px">bytes 1 and 3 are corrupted</span>',
     'you have <span class="highlight">limited attempts</span> - think before you corrupt<br><br><span style="color:var(--dim);font-size:13px">submit wrong = lose an attempt<br>run out = puzzle failed</span>',
     'earn <span class="highlight">stars</span> by solving with fewer attempts<br><br><span style="font-size:24px;color:var(--yellow)">★ ★ ★</span><br><span style="color:var(--dim);font-size:13px">3 stars = no wasted attempts</span>',
-    'complete all 8 puzzles to unlock <span class="highlight">FREE ROAM</span><br><br><span style="color:var(--dim);font-size:13px">open any file, corrupt it, save it, launch it</span>',
+    'complete all 24 puzzles to unlock <span class="highlight">FREE ROAM</span><br><br><span style="color:var(--dim);font-size:13px">open any file, corrupt it, save it, launch it</span>',
     'the chaos awaits, agent. <span class="highlight">good luck.</span>',
   ],
 
@@ -137,12 +137,12 @@ const Game = {
   loadProgress() {
     try {
       const s = JSON.parse(localStorage.getItem('hexchaos_save') || '{}');
-      this.completed = s.completed || Array(8).fill(false);
-      this.stars = s.stars || Array(8).fill(0);
+      this.completed = s.completed || Array(this.puzzles.length).fill(false);
+      this.stars = s.stars || Array(this.puzzles.length).fill(0);
       this.achievements = new Set(s.achievements || []);
     } catch {
-      this.completed = Array(8).fill(false);
-      this.stars = Array(8).fill(0);
+      this.completed = Array(this.puzzles.length).fill(false);
+      this.stars = Array(this.puzzles.length).fill(0);
     }
   },
 
@@ -229,10 +229,138 @@ const Game = {
       {
         title: 'CHAOS MASTER',
         desc: 'Corrupt exactly 8 bytes. No more, no less.',
-        hint: 'the final challenge. 8 bytes. precise chaos.',
+        hint: 'the final challenge of the basics. 8 bytes. precise chaos.',
         data: pad('FINAL TEST: can you corrupt exactly 8 bytes???'),
         goal: { type: 'exactly', n: 8 },
         attempts: 4, diff: 5,
+      },
+      {
+        title: 'MIRROR',
+        desc: 'Corrupt bytes 0-3 AND the last 4 bytes (mirror corruption)',
+        hint: 'corrupt the first 4 bytes and the last 4 bytes. nothing in between.',
+        data: pad('MIRROR MIRROR ON THE WALL WHO IS THE CORRUPTED ONE'),
+        goal: { type: 'mirror', n: 4 },
+        attempts: 5, diff: 3,
+      },
+      {
+        title: 'CHECKSUM',
+        desc: 'Corrupt bytes at offsets 2, 4, 6, 8, 10 (every 2nd starting at 2)',
+        hint: 'every other byte starting from offset 2: 2,4,6,8,10',
+        data: pad('0123456789ABCDEFGHIJ0123456789'),
+        goal: { type: 'stride', start: 2, step: 2, count: 5 },
+        attempts: 5, diff: 3,
+      },
+      {
+        title: 'DIAGONAL',
+        desc: 'Corrupt bytes 0, 16, 32, 48 (first byte of each row)',
+        hint: 'each row has 16 bytes - corrupt only the first byte of rows 0-3',
+        data: pad('ROW_STARTS_HERE_AND_EVERY_BYTE_AFTER_IS_PROTECTED_OK'),
+        goal: { type: 'offsets', offsets: [0, 16, 32, 48] },
+        attempts: 5, diff: 4,
+      },
+      {
+        title: 'PHANTOM',
+        desc: 'File is pre-corrupted at offsets 1, 3, 5, 7, 9. Restore ONLY those.',
+        hint: 'find the 5 corrupted bytes and restore them. do not touch anything else.',
+        data: (() => {
+          const a = pad('FIND THE PHANTOM BYTES HIDING IN PLAIN SIGHT');
+          [1, 3, 5, 7, 9].forEach(i => a[i] ^= 0x55);
+          return a;
+        })(),
+        goal: { type: 'restore_offsets', offsets: [1, 3, 5, 7, 9] },
+        attempts: 5, diff: 3,
+      },
+      {
+        title: 'WALL',
+        desc: 'Corrupt bytes 0 through 7 (a solid wall of corruption)',
+        hint: 'corrupt exactly bytes 0,1,2,3,4,5,6,7 - a contiguous block',
+        data: pad('BUILD A WALL OF CORRUPTION ACROSS THE FIRST BYTES'),
+        goal: { type: 'range', start: 0, end: 8 },
+        attempts: 4, diff: 2,
+      },
+      {
+        title: 'SCATTER',
+        desc: 'Corrupt exactly 12 bytes spread across the file',
+        hint: 'any 12 bytes, but they must be spread out (no two adjacent)',
+        data: pad('SCATTER THE CHAOS EVENLY THROUGHOUT THE ENTIRE FILE'),
+        goal: { type: 'spread', n: 12 },
+        attempts: 6, diff: 4,
+      },
+      {
+        title: 'FORTRESS',
+        desc: 'Corrupt 6+ bytes but offsets 0-7 and last 8 bytes are PROTECTED',
+        hint: 'the beginning and end are safe zones - corrupt only the middle',
+        data: pad('FORTRESS_WALLS_PROTECT_THE_START_AND_END_OF_THIS_DATA'),
+        goal: { type: 'except_range', min: 6, protectStart: 8, protectEnd: 56 },
+        attempts: 5, diff: 4,
+      },
+      {
+        title: 'GHOST',
+        desc: 'Change bytes 0-3 to DE AD BE EF',
+        hint: 'set the first 4 bytes to the legendary deadbeef pattern',
+        data: pad('THIS FILE NEEDS A DEADBEEF SIGNATURE FOR REASONS'),
+        goal: { type: 'magic', bytes: [0xDE, 0xAD, 0xBE, 0xEF] },
+        attempts: 6, diff: 3,
+      },
+      {
+        title: 'INVERTED',
+        desc: 'Corrupt ALL bytes EXCEPT offsets 8-15',
+        hint: 'flip everything except the middle 8 bytes of the first row',
+        data: pad('KEEP THESE BYTES SAFE WHILE DESTROYING EVERYTHING ELSE'),
+        goal: { type: 'except_range', min: 40, protectStart: 8, protectEnd: 16 },
+        attempts: 6, diff: 5,
+      },
+      {
+        title: 'STEGANO',
+        desc: 'Corrupt bytes 4, 12, 20, 28, 36 (every 8th starting at 4)',
+        hint: 'hidden pattern: every 8th byte starting from offset 4',
+        data: pad('HIDDEN MESSAGE IN THE SPACING BETWEEN THESE VERY BYTES'),
+        goal: { type: 'stride', start: 4, step: 8, count: 5 },
+        attempts: 5, diff: 4,
+      },
+      {
+        title: 'BOMB',
+        desc: 'Corrupt exactly 16 bytes, but NOT in the first or last row',
+        hint: '16 bytes total, all between offset 15 and offset 48',
+        data: pad('DEFUSE THE BYTE BOMB BY TARGETING ONLY THE MIDDLE SECTION'),
+        goal: { type: 'exactly_range', n: 16, min: 16, max: 48 },
+        attempts: 5, diff: 5,
+      },
+      {
+        title: 'ECHO',
+        desc: 'Bytes 0-3 must equal bytes 4-7 after corruption (copy pattern)',
+        hint: 'corrupt bytes 0-3, then set bytes 4-7 to the SAME values',
+        data: pad('THE FIRST FOUR BYTES MUST ECHO INTO THE NEXT FOUR NOW'),
+        goal: { type: 'echo', start: 0, len: 4 },
+        attempts: 6, diff: 5,
+      },
+      {
+        title: 'LOCKPICK',
+        desc: 'Restore bytes 5, 10, 15, 20, 25, 30 (every 5th from 5)',
+        hint: '6 pre-corrupted bytes at regular intervals - restore them all',
+        data: (() => {
+          const a = pad('PICK THE LOCK BY RESTORING EVERY FIFTH BYTE BACK');
+          [5, 10, 15, 20, 25, 30].forEach(i => a[i] ^= 0xFF);
+          return a;
+        })(),
+        goal: { type: 'restore_offsets', offsets: [5, 10, 15, 20, 25, 30] },
+        attempts: 5, diff: 4,
+      },
+      {
+        title: 'GENESIS',
+        desc: 'Corrupt exactly 1 byte at offset 0. The purest chaos.',
+        hint: 'one byte. offset zero. maximum impact. no mistakes.',
+        data: pad('A SINGLE BYTE OF CORRUPTION TO RULE THEM ALL OVERWRITE'),
+        goal: { type: 'offsets', offsets: [0] },
+        attempts: 3, diff: 3,
+      },
+      {
+        title: 'OMEGA',
+        desc: 'The ultimate test: corrupt exactly 13 bytes in odd positions only',
+        hint: 'corrupt bytes at offsets 1,3,5,7,9,11,13,15,17,19,21,23,25',
+        data: pad('ODD POSITIONS ONLY FOR THE FINAL CHALLENGE OF CHAOS_X'),
+        goal: { type: 'offsets', offsets: [1,3,5,7,9,11,13,15,17,19,21,23,25] },
+        attempts: 6, diff: 5,
       },
     ];
   },
@@ -247,7 +375,7 @@ const Game = {
 
   updateMenu() {
     const done = this.completed.filter(Boolean).length;
-    document.getElementById('puzzle-progress').textContent = `${done}/8 complete`;
+    document.getElementById('puzzle-progress').textContent = `${done}/${this.puzzles.length} complete`;
     document.getElementById('ach-progress').textContent = `${this.achievements.size} unlocked`;
     const btn = document.getElementById('freeroam-btn');
     if (done === 8) {
@@ -286,8 +414,8 @@ const Game = {
       card.className = 'puzzle-card' + (unlocked ? '' : ' locked');
       card.innerHTML = `
         <div class="num">${unlocked ? (i + 1) : '???'}</div>
-        <div class="stars">${'*'.repeat(this.stars[i])}${'o'.repeat(3 - this.stars[i])}</div>
-        <div class="diff">${'o'.repeat(p.diff)}</div>
+        <div class="stars">${'★'.repeat(this.stars[i])}${'☆'.repeat(3 - this.stars[i])}</div>
+        <div class="diff">${'●'.repeat(p.diff)}</div>
         <div class="title">${unlocked ? p.title : 'LOCKED'}</div>
       `;
       if (unlocked) card.onclick = () => { Sfx.click(); this.startPuzzle(i); };
@@ -445,6 +573,52 @@ const Game = {
       }
       case 'restore_offsets':
         return g.offsets.every(i => this.original[i] === this.corrupted[i]);
+      case 'mirror': {
+        const diff = this.getDiff();
+        const expected = [];
+        for (let i = 0; i < g.n; i++) expected.push(i);
+        for (let i = this.original.length - g.n; i < this.original.length; i++) expected.push(i);
+        if (diff.length !== expected.length) return false;
+        return diff.every(d => expected.includes(d));
+      }
+      case 'stride': {
+        const expected = [];
+        for (let i = 0; i < g.count; i++) expected.push(g.start + i * g.step);
+        const diff = this.getDiff();
+        if (diff.length !== expected.length) return false;
+        return diff.every(d => expected.includes(d));
+      }
+      case 'spread': {
+        const diff = this.getDiff();
+        if (diff.length !== g.n) return false;
+        // Check no two adjacent
+        for (let i = 1; i < diff.length; i++) {
+          if (diff[i] - diff[i-1] === 1) return false;
+        }
+        return true;
+      }
+      case 'except_range': {
+        const diff = this.getDiff();
+        if (diff.length < g.min) return false;
+        return diff.every(d => d < g.protectStart || d >= g.protectEnd);
+      }
+      case 'exactly_range': {
+        const diff = this.getDiff();
+        if (diff.length !== g.n) return false;
+        return diff.every(d => d >= g.min && d < g.max);
+      }
+      case 'echo': {
+        const len = g.len;
+        for (let i = 0; i < len; i++) {
+          if (this.corrupted[g.start + i] !== this.corrupted[g.start + len + i]) return false;
+        }
+        // At least one byte in the range must be changed
+        let changed = false;
+        for (let i = 0; i < len * 2; i++) {
+          if (this.original[g.start + i] !== this.corrupted[g.start + i]) changed = true;
+        }
+        return changed;
+      }
     }
     return false;
   },
@@ -494,7 +668,7 @@ const Game = {
     if (win) {
       title.textContent = 'SOLVED';
       title.className = 'result-title win';
-      starsEl.textContent = '*'.repeat(stars) + 'o'.repeat(3 - stars);
+      starsEl.textContent = '★'.repeat(stars) + '☆'.repeat(3 - stars);
       info.textContent = `attempts used: ${this.attemptsUsed}`;
       retry.style.display = 'none';
       next.style.display = '';
@@ -790,7 +964,7 @@ const Game = {
   // ---- ACHIEVEMENTS ----
   achievementDefs: {
     tutorial: { name: 'Curious Student', desc: 'Complete the tutorial', icon: '📖' },
-    all_solved: { name: 'CHAOS MASTER', desc: 'Complete all 8 puzzles', icon: '👑' },
+    all_solved: { name: 'CHAOS MASTER', desc: 'Complete all 24 puzzles', icon: '👑' },
     perfect_0: { name: 'Flawless Start', desc: '3 stars on First Corruption', icon: '⭐' },
     perfect_1: { name: 'Surgeon', desc: '3 stars on Surgical Strike', icon: '🔪' },
     perfect_2: { name: 'Demolition Expert', desc: '3 stars on Zone Destroyer', icon: '💥' },
