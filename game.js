@@ -527,48 +527,110 @@ const Game = {
       // ═══════════════════════════════════════
       {
         title: 'C2: TRIGGER',
-        desc: 'A Button triggers an Enable. Corrupt bytes to encode: Button(01) → Enable(04)',
-        hint: 'director graph: a Button node fires OnInteract, connected to Enable node. encode the two node IDs as bytes 01 and 04 at offsets 0 and 1.',
-        data: pad('BUTTON_TRIGGERS_ENABLE_VIA_ONINTERACT_LINK_HERE'),
-        goal: { type: 'value_target', targets: { 0: 0x01, 1: 0x04 } },
+        desc: 'Link Button → Enable. Drag from Button output to Enable input.',
+        hint: 'a Button node fires OnInteract, connected to Enable node. drag from the right dot of Button to the left dot of Enable.',
+        data: pad('LINK_BUTTON_TO_ENABLE_IN_THE_DIRECTOR_GRAPH'),
+        goal: { type: 'graph' },
+        graph: {
+          nodes: [
+            { id: 'n1', type: 'Button' },
+            { id: 'n2', type: 'Enable' },
+          ],
+          links: [
+            { from: 'n1', to: 'n2', fromPort: 'OnInteract', toPort: 'Toggle' },
+          ],
+        },
         attempts: 5, diff: 3,
         chapter: 2,
+        isGraph: true,
       },
       {
         title: 'C2: CHAIN',
-        desc: 'Startup → WriteBool → ReadBool → Disable. Encode all 4 node IDs in sequence.',
-        hint: 'a 4-node chain: Startup(02) writes a bool, ReadBool(03) reads it, Disable(05) acts on it. encode 02, 03, 05 at offsets 0, 1, 2. wait thats only 3 — include the Once(01) at the start.',
-        data: pad('STARTUP_WRITBOOL_READBOOL_DISABLE_CHAIN_GRAPH'),
-        goal: { type: 'value_target', targets: { 0: 0x02, 1: 0x03, 2: 0x05, 3: 0x01 } },
-        attempts: 6, diff: 4,
+        desc: 'Link Startup → WriteBool → ReadBool. Three nodes, two links.',
+        hint: 'Startup fires Repeat, connect it to WriteBool Input. Then connect WriteBool to ReadBool Input.',
+        data: pad('THREE_NODE_CHAIN_STARTUP_WRITEBOOL_READBOOL'),
+        goal: { type: 'graph' },
+        graph: {
+          nodes: [
+            { id: 'n1', type: 'Startup' },
+            { id: 'n2', type: 'WriteBool' },
+            { id: 'n3', type: 'ReadBool' },
+          ],
+          links: [
+            { from: 'n1', to: 'n2', fromPort: 'Repeat', toPort: 'Input' },
+            { from: 'n2', to: 'n3', fromPort: '', toPort: 'Input' },
+          ],
+        },
+        attempts: 5, diff: 4,
         chapter: 2,
+        isGraph: true,
       },
       {
         title: 'C2: PARALLEL',
-        desc: 'Two independent links: Button→Play and Button→Enable. Encode: 01,06,01,04',
-        hint: 'one Button(01) connects to two actions: Play(06) and Enable(04). the graph shows parallel branches from a single trigger. encode source,dest,source,dest.',
-        data: pad('ONE_BUTTON_TWO_ACTIONS_PARALLEL_BRANCHES_GRAPH'),
-        goal: { type: 'value_target', targets: { 0: 0x01, 1: 0x06, 2: 0x01, 3: 0x04 } },
-        attempts: 6, diff: 4,
+        desc: 'One Button connects to BOTH Play and Enable. Two links from one source.',
+        hint: 'drag from Button output to Play input, then from Button output to Enable input. parallel branches.',
+        data: pad('ONE_BUTTON_BRANCHES_TO_PLAY_AND_ENABLE_PARALLEL'),
+        goal: { type: 'graph' },
+        graph: {
+          nodes: [
+            { id: 'n1', type: 'Button' },
+            { id: 'n2', type: 'Play' },
+            { id: 'n3', type: 'Enable' },
+          ],
+          links: [
+            { from: 'n1', to: 'n2', fromPort: 'OnInteract', toPort: 'Input' },
+            { from: 'n1', to: 'n3', fromPort: 'OnInteract', toPort: 'Toggle' },
+          ],
+        },
+        attempts: 5, diff: 4,
         chapter: 2,
+        isGraph: true,
       },
       {
         title: 'C2: LOOP',
-        desc: 'A Once node loops back: Once→Enable→Once. Encode the cycle: 02,04,02',
-        hint: 'in a director graph, a Once(02) fires Enable(04), which triggers Once again — creating a feedback loop. encode the cycle as 02, 04, 02.',
-        data: pad('ONCE_ENABLE_ONCE_FEEDBACK_LOOP_IN_THE_GRAPH'),
-        goal: { type: 'value_target', targets: { 0: 0x02, 1: 0x04, 2: 0x02 } },
+        desc: 'Once → Enable → back to Once. A feedback loop of two links.',
+        hint: 'connect Once Repeat to Enable Toggle, then connect Enable back to Once. wait, Enable has no output — use Play instead: Once → Play → Enable.',
+        data: pad('FEEDBACK_LOOP_ONCE_ENABLE_PLAY_IN_GRAPH'),
+        goal: { type: 'graph' },
+        graph: {
+          nodes: [
+            { id: 'n1', type: 'Once' },
+            { id: 'n2', type: 'Play' },
+            { id: 'n3', type: 'Enable' },
+          ],
+          links: [
+            { from: 'n1', to: 'n2', fromPort: 'Repeat', toPort: 'Input' },
+            { from: 'n2', to: 'n3', fromPort: '', toPort: 'Toggle' },
+          ],
+        },
         attempts: 5, diff: 4,
         chapter: 2,
+        isGraph: true,
       },
       {
         title: 'C2: FULL GRAPH',
-        desc: 'Encode a complete graph: Button(01)→Enable(04), Startup(02)→WriteBool(03), Once(02)→Play(06)',
-        hint: 'three links in one graph: source-dest pairs are 01-04, 02-03, 02-06. encode all six bytes: 01,04,02,03,02,06.',
-        data: pad('THREE_LINKS_FULL_DIRECTOR_GRAPH_ENCODE_ALL_BYTES'),
-        goal: { type: 'value_target', targets: { 0: 0x01, 1: 0x04, 2: 0x02, 3: 0x03, 4: 0x02, 5: 0x06 } },
+        desc: 'Build the complete graph: Button→Play, Startup→WriteBool, ReadBool→Disable.',
+        hint: 'three independent links. Button OnInteract to Play Input. Startup Repeat to WriteBool Input. ReadBool True to Disable Toggle.',
+        data: pad('THREE_COMPLETE_LINKS_IN_THE_DIRECTOR_GRAPH'),
+        goal: { type: 'graph' },
+        graph: {
+          nodes: [
+            { id: 'n1', type: 'Button' },
+            { id: 'n2', type: 'Play' },
+            { id: 'n3', type: 'Startup' },
+            { id: 'n4', type: 'WriteBool' },
+            { id: 'n5', type: 'ReadBool' },
+            { id: 'n6', type: 'Disable' },
+          ],
+          links: [
+            { from: 'n1', to: 'n2', fromPort: 'OnInteract', toPort: 'Input' },
+            { from: 'n3', to: 'n4', fromPort: 'Repeat', toPort: 'Input' },
+            { from: 'n5', to: 'n6', fromPort: 'True', toPort: 'Toggle' },
+          ],
+        },
         attempts: 8, diff: 5,
         chapter: 2,
+        isGraph: true,
       },
     ];
   },
@@ -626,7 +688,7 @@ const Game = {
         <div class="diff">${'●'.repeat(p.diff)}</div>
         <div class="title">${unlocked ? p.title : 'LOCKED'}</div>
       `;
-      if (unlocked) card.onclick = () => { Sfx.click(); this.startPuzzle(i); };
+      if (unlocked) card.onclick = () => { Sfx.click(); if (p.isGraph) this.startGraphPuzzle(i); else this.startPuzzle(i); };
       grid.appendChild(card);
     });
     this.showScreen('puzzle-screen');
@@ -1720,6 +1782,364 @@ const Game = {
     }
   },
 
+  // ═══════════════ GRAPH PUZZLE ENGINE ═══════════════
+  graphNodes: [],
+  graphLinks: [],
+  graphTarget: [],
+  graphUndoStack: [],
+  graphDragFrom: null, // {node, port}
+
+  // Node type definitions (from Haydee director graph)
+  nodeTypes: {
+    Button:   { color: '#4488ff', inputs: [], outputs: ['OnInteract', 'OnManual', 'OnRemote'] },
+    Once:     { color: '#44ff88', inputs: [], outputs: ['Repeat'] },
+    Startup:  { color: '#ffcc44', inputs: [], outputs: ['Repeat'] },
+    ReadBool: { color: '#aa44ff', inputs: ['Input'], outputs: ['True', 'False'] },
+    WriteBool:{ color: '#aa44ff', inputs: ['Input'], outputs: [] },
+    Enable:   { color: '#ff4444', inputs: ['Toggle', 'Enable', 'Disable'], outputs: [] },
+    Disable:  { color: '#ff4444', inputs: ['Toggle', 'Enable', 'Disable'], outputs: [] },
+    Play:     { color: '#ff8844', inputs: ['Input'], outputs: [] },
+    Target:   { color: '#44ffff', inputs: ['Input'], outputs: [] },
+  },
+
+  startGraphPuzzle(id) {
+    this.current = id;
+    const p = this.puzzles[id];
+    this.graphTarget = p.graph || [];
+    this.graphNodes = p.nodes || [];
+    this.graphLinks = [];
+    this.graphUndoStack = [];
+    this.graphDragFrom = null;
+    this.attemptsLeft = p.attempts;
+    this.attemptsUsed = 0;
+
+    document.getElementById('graph-title').textContent = p.title;
+    document.getElementById('graph-desc').textContent = p.desc;
+    document.getElementById('graph-hint').innerHTML = 'hint: ' + p.hint;
+    document.getElementById('graph-status').textContent = '';
+    this.updateGraphAttempts();
+
+    this.renderGraphTarget();
+    this.renderGraphEditor();
+    this.showScreen('graph-screen');
+  },
+
+  updateGraphAttempts() {
+    const el = document.getElementById('graph-attempts');
+    el.textContent = this.attemptsLeft;
+    el.className = 'count' + (this.attemptsLeft <= 1 ? ' low' : '');
+  },
+
+  renderGraphTarget() {
+    const canvas = document.getElementById('graph-target');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    // Layout nodes in a row
+    const nodes = this.graphTarget.nodes || [];
+    const links = this.graphTarget.links || [];
+    const positions = {};
+
+    nodes.forEach((n, i) => {
+      const x = 60 + (i % 4) * 100;
+      const y = 60 + Math.floor(i / 4) * 120;
+      positions[n.id] = { x, y, type: n.type };
+    });
+
+    // Draw links
+    ctx.strokeStyle = '#44ff88';
+    ctx.lineWidth = 2;
+    links.forEach(l => {
+      const from = positions[l.from];
+      const to = positions[l.to];
+      if (from && to) {
+        ctx.beginPath();
+        ctx.moveTo(from.x + 40, from.y + 20);
+        ctx.lineTo(to.x + 40, to.y);
+        ctx.stroke();
+        // Arrow
+        ctx.fillStyle = '#44ff88';
+        ctx.beginPath();
+        ctx.moveTo(to.x + 40, to.y);
+        ctx.lineTo(to.x + 35, to.y - 8);
+        ctx.lineTo(to.x + 45, to.y - 8);
+        ctx.fill();
+      }
+    });
+
+    // Draw nodes
+    nodes.forEach(n => {
+      const pos = positions[n.id];
+      if (!pos) return;
+      const type = this.nodeTypes[n.type] || { color: '#888' };
+      
+      // Node box
+      ctx.fillStyle = '#1a1a25';
+      ctx.strokeStyle = type.color;
+      ctx.lineWidth = 2;
+      ctx.fillRect(pos.x, pos.y, 80, 40);
+      ctx.strokeRect(pos.x, pos.y, 80, 40);
+      
+      // Label
+      ctx.fillStyle = type.color;
+      ctx.font = '11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(n.type, pos.x + 40, pos.y + 24);
+      
+      // Output ports (right side)
+      const outs = (this.nodeTypes[n.type] || {}).outputs || [];
+      outs.forEach((o, i) => {
+        const py = pos.y + 10 + i * 10;
+        ctx.fillStyle = type.color;
+        ctx.beginPath();
+        ctx.arc(pos.x + 80, py, 4, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      
+      // Input ports (left side)
+      const ins = (this.nodeTypes[n.type] || {}).inputs || [];
+      ins.forEach((inp, i) => {
+        const py = pos.y + 10 + i * 10;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(pos.x, py, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = type.color;
+        ctx.stroke();
+      });
+    });
+  },
+
+  renderGraphEditor() {
+    const canvas = document.getElementById('graph-editor');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const nodes = this.graphTarget.nodes || [];
+    const positions = {};
+
+    nodes.forEach((n, i) => {
+      const x = 60 + (i % 4) * 100;
+      const y = 60 + Math.floor(i / 4) * 120;
+      positions[n.id] = { x, y, type: n.type };
+    });
+
+    // Draw player's links
+    ctx.strokeStyle = '#ff8844';
+    ctx.lineWidth = 2;
+    this.graphLinks.forEach(l => {
+      const from = positions[l.from];
+      const to = positions[l.to];
+      if (from && to) {
+        ctx.beginPath();
+        ctx.moveTo(from.x + 40, from.y + 20);
+        ctx.lineTo(to.x + 40, to.y);
+        ctx.stroke();
+      }
+    });
+
+    // Draw drag preview
+    if (this.graphDragFrom) {
+      const from = positions[this.graphDragFrom.node];
+      if (from) {
+        ctx.strokeStyle = '#ffff44';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.moveTo(from.x + 40, from.y + 20);
+        ctx.lineTo(this._mouseX || 0, this._mouseY || 0);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+    }
+
+    // Draw nodes
+    nodes.forEach(n => {
+      const pos = positions[n.id];
+      if (!pos) return;
+      const type = this.nodeTypes[n.type] || { color: '#888' };
+      
+      ctx.fillStyle = '#1a1a25';
+      ctx.strokeStyle = type.color;
+      ctx.lineWidth = 2;
+      ctx.fillRect(pos.x, pos.y, 80, 40);
+      ctx.strokeRect(pos.x, pos.y, 80, 40);
+      
+      ctx.fillStyle = type.color;
+      ctx.font = '11px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText(n.type, pos.x + 40, pos.y + 24);
+      
+      // Output ports
+      const outs = (this.nodeTypes[n.type] || {}).outputs || [];
+      outs.forEach((o, i) => {
+        const py = pos.y + 10 + i * 10;
+        ctx.fillStyle = type.color;
+        ctx.beginPath();
+        ctx.arc(pos.x + 80, py, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fff';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      });
+      
+      // Input ports
+      const ins = (this.nodeTypes[n.type] || {}).inputs || [];
+      ins.forEach((inp, i) => {
+        const py = pos.y + 10 + i * 10;
+        ctx.fillStyle = '#fff';
+        ctx.beginPath();
+        ctx.arc(pos.x, py, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = type.color;
+        ctx.lineWidth = 1;
+        ctx.stroke();
+      });
+    });
+
+    // Node IDs
+    ctx.fillStyle = '#666';
+    ctx.font = '9px monospace';
+    ctx.textAlign = 'left';
+    nodes.forEach(n => {
+      const pos = positions[n.id];
+      if (pos) ctx.fillText(n.id, pos.x, pos.y - 4);
+    });
+  },
+
+  onGraphClick(e) {
+    const canvas = document.getElementById('graph-editor');
+    const rect = canvas.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) * (canvas.width / rect.width);
+    const my = (e.clientY - rect.top) * (canvas.height / rect.height);
+    this._mouseX = mx;
+    this._mouseY = my;
+
+    const nodes = this.graphTarget.nodes || [];
+    const positions = {};
+    nodes.forEach((n, i) => {
+      const x = 60 + (i % 4) * 100;
+      const y = 60 + Math.floor(i / 4) * 120;
+      positions[n.id] = { x, y, type: n.type };
+    });
+
+    // Check if clicking an output port
+    for (const n of nodes) {
+      const pos = positions[n.id];
+      if (!pos) continue;
+      const outs = (this.nodeTypes[n.type] || {}).outputs || [];
+      for (let i = 0; i < outs.length; i++) {
+        const px = pos.x + 80;
+        const py = pos.y + 10 + i * 10;
+        if (Math.hypot(mx - px, my - py) < 8) {
+          this.graphDragFrom = { node: n.id, port: outs[i] };
+          this.renderGraphEditor();
+          return;
+        }
+      }
+    }
+
+    // Check if clicking an input port (and we have a drag source)
+    if (this.graphDragFrom) {
+      for (const n of nodes) {
+        const pos = positions[n.id];
+        if (!pos || n.id === this.graphDragFrom.node) continue;
+        const ins = (this.nodeTypes[n.type] || {}).inputs || [];
+        for (let i = 0; i < ins.length; i++) {
+          const px = pos.x;
+          const py = pos.y + 10 + i * 10;
+          if (Math.hypot(mx - px, my - py) < 8) {
+            // Create link
+            const link = { from: this.graphDragFrom.node, to: n.id, fromPort: this.graphDragFrom.port, toPort: ins[i] };
+            // Check if already exists
+            const exists = this.graphLinks.some(l => l.from === link.from && l.to === link.to && l.fromPort === link.fromPort && l.toPort === link.toPort);
+            if (!exists) {
+              this.graphUndoStack.push([...this.graphLinks]);
+              this.graphLinks.push(link);
+              Sfx.click();
+            }
+            this.graphDragFrom = null;
+            this.renderGraphEditor();
+            return;
+          }
+        }
+      }
+      this.graphDragFrom = null;
+      this.renderGraphEditor();
+    }
+  },
+
+  onGraphMove(e) {
+    if (!this.graphDragFrom) return;
+    const canvas = document.getElementById('graph-editor');
+    const rect = canvas.getBoundingClientRect();
+    this._mouseX = (e.clientX - rect.left) * (canvas.width / rect.width);
+    this._mouseY = (e.clientY - rect.top) * (canvas.height / rect.height);
+    this.renderGraphEditor();
+  },
+
+  graphClear() {
+    this.graphLinks = [];
+    this.graphUndoStack = [];
+    this.renderGraphEditor();
+    Sfx.navigate();
+  },
+
+  graphUndo() {
+    if (this.graphUndoStack.length > 0) {
+      this.graphLinks = this.graphUndoStack.pop();
+      this.renderGraphEditor();
+      Sfx.navigate();
+    }
+  },
+
+  graphSubmit() {
+    const target = this.graphTarget.links || [];
+    const player = this.graphLinks;
+
+    if (player.length !== target.length) {
+      document.getElementById('graph-status').textContent = `wrong — ${player.length} links, need ${target.length}`;
+      document.getElementById('graph-status').style.color = 'var(--red)';
+      this.attemptsLeft--;
+      this.updateGraphAttempts();
+      Sfx.fail();
+      if (this.attemptsLeft <= 0) this.showResult(false, 0);
+      return;
+    }
+
+    // Check each target link exists in player's links
+    const playerSet = new Set(player.map(l => `${l.from}->${l.to}:${l.fromPort}->${l.toPort}`));
+    const targetSet = new Set(target.map(l => `${l.from}->${l.to}:${l.fromPort}->${l.toPort}`));
+
+    let allMatch = true;
+    for (const t of targetSet) {
+      if (!playerSet.has(t)) { allMatch = false; break; }
+    }
+
+    if (allMatch) {
+      const stars = this.attemptsUsed === 0 ? 3 : this.attemptsUsed <= 2 ? 2 : 1;
+      this.completed[this.current] = true;
+      this.stars[this.current] = Math.max(this.stars[this.current], stars);
+      this.saveProgress();
+      Sfx.success();
+      document.getElementById('graph-status').textContent = 'GRAPH MATCHED!';
+      document.getElementById('graph-status').style.color = 'var(--green)';
+      setTimeout(() => this.showResult(true, stars), 800);
+    } else {
+      this.attemptsLeft--;
+      this.attemptsUsed++;
+      this.updateGraphAttempts();
+      Sfx.fail();
+      document.getElementById('graph-status').textContent = `wrong — links don't match the target (${this.attemptsLeft} left)`;
+      document.getElementById('graph-status').style.color = 'var(--red)';
+      if (this.attemptsLeft <= 0) this.showResult(false, 0);
+    }
+  },
+
   // ---- UPDATE LOG ----
   changelog: [
     { version: 'v1.4.0', date: '2026-12-12', title: 'POLISH', items: [
@@ -2090,9 +2510,26 @@ document.addEventListener('drop', (e) => {
   reader.readAsArrayBuffer(file);
 });
 
-// boot
+// Boot
 Game.init();
 Game.applyTheme();
+
+// Graph canvas events
+document.addEventListener('DOMContentLoaded', () => {
+  const ge = document.getElementById('graph-editor');
+  if (ge) {
+    ge.addEventListener('click', (e) => Game.onGraphClick(e));
+    ge.addEventListener('mousemove', (e) => Game.onGraphMove(e));
+  }
+});
+// Also bind if DOM already loaded
+setTimeout(() => {
+  const ge = document.getElementById('graph-editor');
+  if (ge) {
+    ge.addEventListener('click', (e) => Game.onGraphClick(e));
+    ge.addEventListener('mousemove', (e) => Game.onGraphMove(e));
+  }
+}, 100);
 if (localStorage.getItem('hexchaos_music') === 'on') {
   // Auto-start music on first user interaction
   const startMusicOnInteract = () => {

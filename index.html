@@ -197,6 +197,35 @@
   </div>
 </div>
 
+<!-- GRAPH PUZZLE -->
+<div id="graph-screen" class="screen">
+  <div class="game-header">
+    <button class="game-btn" onclick="Game.quitPuzzle()">[ QUIT ]</button>
+    <span class="puzzle-title" id="graph-title"></span>
+    <span class="puzzle-desc" id="graph-desc"></span>
+    <span class="attempts">attempts: <span class="count" id="graph-attempts"></span></span>
+  </div>
+  <div class="game-hint" id="graph-hint"></div>
+  <div style="display:flex;flex:1;overflow:hidden">
+    <!-- Target graph (reference) -->
+    <div style="width:50%;border-right:1px solid #2a2a3a;padding:12px;overflow:auto">
+      <div style="color:var(--dim);font-size:12px;letter-spacing:2px;margin-bottom:8px">TARGET GRAPH</div>
+      <canvas id="graph-target" width="400" height="400" style="background:var(--bg2);border:1px solid #2a2a3a"></canvas>
+    </div>
+    <!-- Your graph (editable) -->
+    <div style="width:50%;padding:12px;overflow:auto">
+      <div style="color:var(--dim);font-size:12px;letter-spacing:2px;margin-bottom:8px">YOUR GRAPH (drag from output ● to input ○)</div>
+      <canvas id="graph-editor" width="400" height="400" style="background:var(--bg2);border:1px solid #2a2a3a;cursor:crosshair"></canvas>
+      <div style="margin-top:8px;display:flex;gap:8px">
+        <button class="game-btn" onclick="Game.graphClear()">[ CLEAR ]</button>
+        <button class="game-btn" onclick="Game.graphUndo()">[ UNDO ]</button>
+        <button class="game-btn primary" onclick="Game.graphSubmit()">[ SUBMIT ]</button>
+      </div>
+      <div id="graph-status" style="color:var(--green);font-size:13px;margin-top:8px"></div>
+    </div>
+  </div>
+</div>
+
 <!-- RESULT OVERLAY -->
 <div class="overlay" id="result-overlay">
   <div class="result-title" id="result-title"></div>
