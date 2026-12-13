@@ -634,13 +634,14 @@ const Game = {
           else if (minDist === 3) byte.classList.add('mine-glow-1');
         }
         
-        if (special && !changed && t !== 1 && t !== 7) {
+        const stype = this.specialBytes[pos] || 0;
+        if (special && !changed && stype !== 1 && stype !== 7) {
           byte.textContent = special.label;
           byte.style.cssText = `background:${special.bg};font-size:11px;color:${special.color}`;
-          byte.title = `special byte type ${this.specialBytes[pos]}`;
+          byte.title = `special byte type ${stype}`;
         } else {
           byte.textContent = this.corrupted[pos].toString(16).toUpperCase().padStart(2, '0');
-          if (special && changed && t !== 1 && t !== 7) byte.style.color = special.color;
+          if (special && changed && stype !== 1 && stype !== 7) byte.style.color = special.color;
         }
         byte.onclick = (e) => { 
           if (e.detail === 2) return; // ignore if double-click
