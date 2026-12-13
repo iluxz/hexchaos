@@ -210,6 +210,7 @@ const Game = {
           a[3] ^= 0xFF; a[10] ^= 0xFF; a[20] ^= 0xFF;
           return a;
         })(),
+        cleanData: pad('the quick brown fox jumps over the lazy dog'),
         goal: { type: 'restore_all' },
         attempts: 5, diff: 3,
       },
@@ -239,6 +240,7 @@ const Game = {
           [2, 7, 15, 22].forEach(i => a[i] ^= 0xAA);
           return a;
         })(),
+        cleanData: pad('FIX ONLY THE DAMAGED PARTS OF THIS FILE'),
         goal: { type: 'restore_offsets', offsets: [2, 7, 15, 22] },
         attempts: 5, diff: 4,
       },
@@ -283,6 +285,7 @@ const Game = {
           [1, 3, 5, 7, 9].forEach(i => a[i] ^= 0x55);
           return a;
         })(),
+        cleanData: pad('FIND THE PHANTOM BYTES HIDING IN PLAIN SIGHT'),
         goal: { type: 'restore_offsets', offsets: [1, 3, 5, 7, 9] },
         attempts: 5, diff: 3,
       },
@@ -359,6 +362,7 @@ const Game = {
           [5, 10, 15, 20, 25, 30].forEach(i => a[i] ^= 0xFF);
           return a;
         })(),
+        cleanData: pad('PICK THE LOCK BY RESTORING EVERY FIFTH BYTE BACK'),
         goal: { type: 'restore_offsets', offsets: [5, 10, 15, 20, 25, 30] },
         attempts: 5, diff: 4,
       },
@@ -414,6 +418,7 @@ const Game = {
           [2, 8, 14, 22, 30, 38].forEach(i => a[i] ^= 0x99);
           return a;
         })(),
+        cleanData: pad('FIX THE WOUND THEN STRIKE TWICE AT THE UNMARKED'),
         goal: { type: 'field_hospital', healCount: 3, corruptCount: 2, wounded: [2, 8, 14, 22, 30, 38] },
         special: (() => { const s = new Array(64).fill(0); s[5] = 8; s[27] = 8; s[47] = 8; s[52] = 1; s[58] = 7; return s; })(),
         attempts: 6, diff: 4,
@@ -497,6 +502,23 @@ const Game = {
 
   handleByteCorrupt(pos) {
     const t = this.specialBytes[pos] || 0;
+    const puzzle = this.puzzles[this.current];
+    const isRestore = !!puzzle.cleanData;
+    
+    // For restore puzzles: double-click restores the byte
+    if (isRestore) {
+      if (this.original[pos] === this.corrupted[pos]) {
+        this.setStatus('this byte is already clean!', false);
+        Sfx.click();
+        return false;
+      }
+      this.corrupted[pos] = this.original[pos];
+      Sfx.success();
+      const diff = this.getDiff();
+      this.setStatus(`restored byte 0x${pos.toString(16)} - ${diff.length} corrupted remain`, false);
+      return true;
+    }
+    
     if (t === 3) { this.setStatus('this byte is SHIELDED - cannot corrupt!', true); Sfx.fail(); return false; }
     if (t === 6 && !this.keyUnlocked) { this.setStatus('find and corrupt the KEY byte first!', true); Sfx.fail(); return false; }
     if (t === 6) { this.keyUnlocked = true; this.setStatus('KEY corrupted! all bytes unlocked!', false); Sfx.success(); }
@@ -572,8 +594,14 @@ const Game = {
   startPuzzle(id) {
     this.current = id;
     const p = this.puzzles[id];
-    this.original = [...p.data];
-    this.corrupted = [...p.data];
+    // For restore puzzles: original = clean target, corrupted = pre-corrupted start
+    if (p.cleanData) {
+      this.original = [...p.cleanData];
+      this.corrupted = [...p.data];
+    } else {
+      this.original = [...p.data];
+      this.corrupted = [...p.data];
+    }
     this.attemptsLeft = p.attempts;
     this.attemptsUsed = 0;
     this.selected = null;
