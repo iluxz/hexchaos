@@ -396,11 +396,15 @@ const Game = {
       },
       {
         title: 'FIELD HOSPITAL',
-        desc: 'Use the HEAL bytes to fix corruption, then corrupt exactly 4 bytes',
-        hint: 'green heal bytes restore a random corrupted byte when touched. strategically heal and corrupt.',
-        data: pad('HEAL THE WOUNDED BYTES BEFORE DELIVERING THE FINAL_BLOW'),
-        goal: { type: 'exactly', n: 4 },
-        special: (() => { const s = new Array(64).fill(0); s[3] = 8; s[12] = 8; s[25] = 8; return s; })(),
+        desc: '6 bytes are wounded! Heal 3 of them using HEAL bytes, then corrupt exactly 2 new bytes.',
+        hint: 'the red-tinted bytes are pre-corrupted (wounded). touch green HEAL bytes to restore them. then corrupt 2 fresh bytes.',
+        data: (() => {
+          const a = pad('FIX THE WOUND THEN STRIKE TWICE AT THE UNMARKED');
+          [2, 8, 14, 22, 30, 38].forEach(i => a[i] ^= 0x99);
+          return a;
+        })(),
+        goal: { type: 'field_hospital', healCount: 3, corruptCount: 2, wounded: [2, 8, 14, 22, 30, 38] },
+        special: (() => { const s = new Array(64).fill(0); s[5] = 8; s[18] = 8; s[33] = 8; return s; })(),
         attempts: 6, diff: 4,
       },
     ];
@@ -755,12 +759,24 @@ const Game = {
         for (let i = 0; i < len; i++) {
           if (this.corrupted[g.start + i] !== this.corrupted[g.start + len + i]) return false;
         }
-        // At least one byte in the range must be changed
         let changed = false;
         for (let i = 0; i < len * 2; i++) {
           if (this.original[g.start + i] !== this.corrupted[g.start + i]) changed = true;
         }
         return changed;
+      }
+      case 'field_hospital': {
+        // Count how many wounded bytes have been healed (restored to original)
+        let healed = 0;
+        for (const w of g.wounded) {
+          if (this.original[w] === this.corrupted[w]) healed++;
+        }
+        // Count new corruptions (bytes that weren't originally wounded but are now changed)
+        let newCorrupt = 0;
+        for (let i = 0; i < this.original.length; i++) {
+          if (!g.wounded.includes(i) && this.original[i] !== this.corrupted[i]) newCorrupt++;
+        }
+        return healed >= g.healCount && newCorrupt === g.corruptCount;
       }
     }
     return false;
