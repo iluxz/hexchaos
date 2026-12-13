@@ -488,9 +488,9 @@ const Game = {
     if (t === 1) {
       this.mineHit = true;
       this.corrupted[pos] = (this.original[pos] + 1) % 256;
-      this.attemptsLeft--; this.updateAttempts(); Sfx.fail();
-      this.setStatus('BOOM! you hit a MINE byte! -1 attempt', true);
-      if (this.attemptsLeft <= 0) this.showResult(false, 0);
+      Sfx.fail();
+      this.setStatus('BOOM! you hit a MINE byte!', true);
+      this.triggerExplosion(pos);
       return true;
     }
     if (t === 7) { this.setStatus('that was a FAKE mine - safe!', false); Sfx.click(); }
@@ -515,6 +515,33 @@ const Game = {
     }
     this.corrupted[pos] = (this.original[pos] + 1) % 256;
     return true;
+  },
+
+  triggerExplosion(pos) {
+    // Screen shake
+    const game = document.getElementById('game-screen');
+    game.style.animation = 'none';
+    game.offsetHeight; // reflow
+    game.style.animation = 'shake 0.5s ease-in-out';
+    
+    // Red flash overlay
+    const flash = document.createElement('div');
+    flash.style.cssText = `position:fixed;top:0;left:0;width:100%;height:100%;
+      background:rgba(255,0,0,0.6);z-index:999;pointer-events:none;
+      animation:flashout 0.8s ease-out forwards`;
+    document.body.appendChild(flash);
+    setTimeout(() => flash.remove(), 800);
+    
+    // Big explosion sound
+    Sfx.beep(80, 0.5, 'sawtooth', 0.3);
+    setTimeout(() => Sfx.beep(60, 0.4, 'square', 0.25), 100);
+    
+    // Game over after short delay
+    setTimeout(() => {
+      this.showResult(false, 0);
+      document.getElementById('result-title').textContent = 'BOOM!';
+      document.getElementById('result-msg').textContent = 'you stepped on a mine byte. the chaos consumed you.';
+    }, 600);
   },
 
   // ---- PUZZLE PLAYING ----
@@ -581,6 +608,18 @@ const Game = {
         if (this.selected === pos) byte.classList.add('selected');
         if (isProtected.includes(pos)) byte.classList.add('protected');
         if (special) byte.classList.add('special');
+        
+        // Mine proximity glow
+        const minePositions = [];
+        for (let m = 0; m < this.specialBytes.length; m++) {
+          if (this.specialBytes[m] === 1) minePositions.push(m);
+        }
+        if (minePositions.length > 0 && !special) {
+          const minDist = Math.min(...minePositions.map(m => Math.abs(m - pos)));
+          if (minDist === 1) byte.classList.add('mine-glow-3');
+          else if (minDist === 2) byte.classList.add('mine-glow-2');
+          else if (minDist === 3) byte.classList.add('mine-glow-1');
+        }
         
         if (special && !changed) {
           byte.textContent = special.label;
