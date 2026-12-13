@@ -788,6 +788,167 @@ const Game = {
   },
 
   // ΓöÇΓöÇ ACHIEVEMENTS ΓöÇΓöÇ
+  achievementDefs: {
+    tutorial: { name: 'Curious Student', desc: 'Complete the tutorial', icon: '📖' },
+    all_solved: { name: 'CHAOS MASTER', desc: 'Complete all 8 puzzles', icon: '👑' },
+    perfect_0: { name: 'Flawless Start', desc: '3 stars on First Corruption', icon: '⭐' },
+    perfect_1: { name: 'Surgeon', desc: '3 stars on Surgical Strike', icon: '🔪' },
+    perfect_2: { name: 'Demolition Expert', desc: '3 stars on Zone Destroyer', icon: '💥' },
+    perfect_3: { name: 'Master Detective', desc: '3 stars on Forensics', icon: '🔍' },
+    perfect_4: { name: 'Impersonator Pro', desc: '3 stars on Impersonator', icon: '🎭' },
+    perfect_5: { name: 'Minefield Walker', desc: '3 stars on Minefield', icon: '💣' },
+    perfect_6: { name: 'Precision Surgeon', desc: '3 stars on Precision Repair', icon: '🔧' },
+    perfect_7: { name: 'Chaos Grandmaster', desc: '3 stars on Chaos Master', icon: '🌀' },
+    all_perfect: { name: 'PERFECT RUN', desc: '3 stars on every puzzle', icon: '🏆' },
+    freeroam_entered: { name: 'Unleashed', desc: 'Enter free roam mode', icon: '🔓' },
+    freeroam_corrupt: { name: 'Agent of Chaos', desc: 'Corrupt 50+ bytes in free roam', icon: '🔥' },
+    secret_menu: { name: 'Curious Explorer', desc: 'Find the secret in the menu', icon: '👀' },
+    admin_found: { name: 'Backdoor', desc: 'Discover the admin panel', icon: '🚪' },
+    cheater: { name: 'Nice Try', desc: 'Attempt to skip puzzles without admin', icon: '🙈' },
+    byte_editor: { name: 'Hands On', desc: 'Manually edit a byte value', icon: '✋' },
+    first_corrupt: { name: 'Point of No Return', desc: 'Corrupt your first byte', icon: '💉' },
+    ten_corrupt: { name: 'Corruption Spree', desc: 'Corrupt 10 bytes in one puzzle', icon: '🦠' },
+    light_mode: { name: 'Enlightened', desc: 'Switch to light theme', icon: '💡' },
+  },
+  tasMode: false,
+  godmode: false,
+  remoteWs: null,
+  konamiBuffer: [],
+  konamiCode: ['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','ArrowRight','ArrowLeft','b','a','b','a'],
+
+  showAchievements() {
+    const list = document.getElementById('ach-list');
+    const count = document.getElementById('ach-count');
+    const total = Object.keys(this.achievementDefs).length;
+    const unlocked = this.achievements.size;
+    count.textContent = `${unlocked}/${total} unlocked`;
+    list.innerHTML = '';
+    for (const [id, def] of Object.entries(this.achievementDefs)) {
+      const got = this.achievements.has(id);
+      const row = document.createElement('div');
+      row.style.cssText = `display:flex;align-items:center;gap:14px;padding:10px 12px;margin-bottom:6px;background:${got ? 'rgba(255,204,68,0.08)' : 'var(--bg2)'};border:1px solid ${got ? 'var(--yellow)' : '#2a2a3a'};opacity:${got ? '1' : '0.4'}`;
+      row.innerHTML = `<span style="font-size:24px;filter:${got ? 'none' : 'grayscale(1)'}">${def.icon}</span><div style="flex:1"><div style="color:${got ? 'var(--yellow)' : 'var(--dim)'};font-size:14px;letter-spacing:2px">${def.name}</div><div style="color:var(--dim);font-size:12px;margin-top:2px">${def.desc}</div></div><span style="color:${got ? 'var(--green)' : '#333'};font-size:18px">${got ? '✓' : '✗'}</span>`;
+      list.appendChild(row);
+    }
+    this.showScreen('achievements-screen');
+  },
+
+  checkKonami(key) {
+    this.konamiBuffer.push(key);
+    if (this.konamiBuffer.length > this.konamiCode.length) this.konamiBuffer.shift();
+    if (JSON.stringify(this.konamiBuffer) === JSON.stringify(this.konamiCode)) {
+      this.konamiBuffer = [];
+      this.showAdmin();
+    }
+  },
+
+  triggerSecret() {
+    const el = document.getElementById('menu-secret');
+    if (el.dataset.found) return;
+    el.dataset.found = '1';
+    el.innerHTML = '<span style="color:var(--purple);font-size:12px;letter-spacing:3px;cursor:pointer" onclick="Game.triggerSecret2()">something is hidden here...</span>';
+    Sfx.achievement();
+    this.unlockAchievement('secret_menu', 'Curious Explorer');
+  },
+
+  triggerSecret2() {
+    const el = document.getElementById('menu-secret');
+    if (el.dataset.found2) return;
+    el.dataset.found2 = '1';
+    el.innerHTML = '<span style="color:var(--yellow);font-size:14px;letter-spacing:2px;cursor:pointer" onclick="Game.showAdmin()">the gooby is eternal. click to enter.</span>';
+    Sfx.achievement();
+  },
+
+  showAdmin() {
+    const tas = document.getElementById('tas-toggle');
+    const god = document.getElementById('godmode-btn');
+    if (tas) tas.textContent = `[ TAS: ${this.tasMode ? 'ON' : 'OFF'} ]`;
+    if (god) god.textContent = `[ GODMODE: ${this.godmode ? 'ON' : 'OFF'} ]`;
+    this.showScreen('admin-screen');
+    this.unlockAchievement('admin_found', 'Backdoor');
+  },
+
+  adminSkip() {
+    if (this.screen === 'game-screen') {
+      this.completed[this.current] = true;
+      this.stars[this.current] = Math.max(this.stars[this.current], 1);
+      this.saveProgress();
+      this.nextPuzzle();
+    }
+    Sfx.achievement();
+  },
+
+  adminSolve() {
+    if (this.screen !== 'game-screen') return;
+    const g = this.puzzles[this.current].goal;
+    switch (g.type) {
+      case 'exactly': for (let i = 0; i < g.n && i < this.corrupted.length; i++) this.corrupted[i] = (this.original[i] + 1) % 256; break;
+      case 'offsets': g.offsets.forEach(i => { if (i < this.corrupted.length) this.corrupted[i] = (this.original[i] + 1) % 256; }); break;
+      case 'range': for (let i = g.start; i < g.end && i < this.corrupted.length; i++) this.corrupted[i] = (this.original[i] + 1) % 256; break;
+      case 'restore_all': this.corrupted = [...this.original]; break;
+      case 'magic': g.bytes.forEach((b, i) => { this.corrupted[i] = b; }); break;
+      case 'except': { let c = 0; for (let i = 0; i < this.corrupted.length && c < g.min; i++) { if (!g.protected.includes(i)) { this.corrupted[i] = (this.original[i] + 1) % 256; c++; } } break; }
+      case 'restore_offsets': g.offsets.forEach(i => { this.corrupted[i] = this.original[i]; }); break;
+    }
+    this.renderHex();
+    Sfx.achievement();
+  },
+
+  adminUnlockAll() {
+    this.completed = Array(this.puzzles.length).fill(true);
+    this.stars = Array(this.puzzles.length).fill(3);
+    this.saveProgress();
+    this.updateMenu();
+    Sfx.achievement();
+  },
+
+  toggleTas() {
+    this.tasMode = !this.tasMode;
+    document.getElementById('tas-toggle').textContent = `[ TAS: ${this.tasMode ? 'ON' : 'OFF'} ]`;
+    Sfx.click();
+  },
+
+  adminGodmode() {
+    this.godmode = !this.godmode;
+    document.getElementById('godmode-btn').textContent = `[ GODMODE: ${this.godmode ? 'ON' : 'OFF'} ]`;
+    if (this.godmode) this.attemptsLeft = 999;
+    Sfx.click();
+  },
+
+  adminRemoteToggle() {
+    const s = document.getElementById('remote-settings');
+    const b = document.getElementById('remote-btn');
+    const vis = s.style.display !== 'none';
+    s.style.display = vis ? 'none' : 'block';
+    b.textContent = `[ REMOTE: ${vis ? 'OFF' : 'ON'} ]`;
+    Sfx.click();
+  },
+
+  adminRemoteConnect() {
+    const url = document.getElementById('remote-url').value;
+    const st = document.getElementById('remote-status');
+    if (!url) { st.textContent = 'enter a websocket url'; return; }
+    try {
+      this.remoteWs = new WebSocket(url);
+      this.remoteWs.onopen = () => { st.textContent = 'connected'; st.style.color = 'var(--green)'; };
+      this.remoteWs.onclose = () => { st.textContent = 'disconnected'; st.style.color = 'var(--dim)'; };
+      this.remoteWs.onerror = () => { st.textContent = 'error'; st.style.color = 'var(--red)'; };
+      this.remoteWs.onmessage = (e) => {
+        try {
+          const cmd = JSON.parse(e.data);
+          if (cmd.action === 'corrupt' && typeof cmd.offset === 'number') { this.corrupted[cmd.offset] = cmd.value || Math.floor(Math.random() * 256); this.renderHex(); }
+          if (cmd.action === 'submit') this.submitPuzzle();
+          if (cmd.action === 'reset') this.resetPuzzle();
+        } catch {}
+      };
+    } catch (e) { st.textContent = 'failed: ' + e.message; st.style.color = 'var(--red)'; }
+  },
+
+  adminShowBytes() {
+    document.querySelectorAll('.hex-offset').forEach(el => { el.style.color = el.style.color ? '' : 'var(--yellow)'; });
+    Sfx.click();
+  },
+
   unlockAchievement(id, name) {
     if (this.achievements.has(id)) return;
     this.achievements.add(id);
@@ -804,7 +965,7 @@ const Game = {
   // ΓöÇΓöÇ KEYBOARD ΓöÇΓöÇ
   onKey(e) {
     // Konami code check
-    this.checkKonami(e.key);
+    if (typeof this.checkKonami === 'function') this.checkKonami(e.key);
     
     if (this.screen === 'game-screen') {
       if (e.key === 'Enter') {
