@@ -124,7 +124,7 @@ const Game = {
     'changed bytes appear in <span class="highlight" style="color:var(--changed)">orange/red</span> so you can track them<br><br><span style="font-size:16px"><span style="color:var(--hex)">48</span> <span style="color:var(--changed)">F4</span> <span style="color:var(--hex)">6C</span> <span style="color:var(--changed)">A2</span></span><br><span style="color:var(--dim);font-size:13px">bytes 1 and 3 are corrupted</span>',
     'you have <span class="highlight">limited attempts</span> - think before you corrupt<br><br><span style="color:var(--dim);font-size:13px">submit wrong = lose an attempt<br>run out = puzzle failed</span>',
     'earn <span class="highlight">stars</span> by solving with fewer attempts<br><br><span style="font-size:24px;color:var(--yellow)">★ ★ ★</span><br><span style="color:var(--dim);font-size:13px">3 stars = no wasted attempts</span>',
-    'complete all 100 puzzles to unlock <span class="highlight">FREE ROAM</span><br><br><span style="color:var(--dim);font-size:13px">open any file, corrupt it, save it, launch it</span>',
+    'complete all 105 puzzles to unlock <span class="highlight">FREE ROAM</span><br><br><span style="color:var(--dim);font-size:13px">open any file, corrupt it, save it, launch it</span>',
     'the chaos awaits, agent. <span class="highlight">good luck.</span>',
   ],
 
@@ -521,6 +521,54 @@ const Game = {
         diff: 5,
         binary: true,
         milestone: 'riddle',
+      },
+      // ═══════════════════════════════════════
+      // CHAPTER 2: GRAPH CODING (director graph)
+      // ═══════════════════════════════════════
+      {
+        title: 'C2: TRIGGER',
+        desc: 'A Button triggers an Enable. Corrupt bytes to encode: Button(01) → Enable(04)',
+        hint: 'director graph: a Button node fires OnInteract, connected to Enable node. encode the two node IDs as bytes 01 and 04 at offsets 0 and 1.',
+        data: pad('BUTTON_TRIGGERS_ENABLE_VIA_ONINTERACT_LINK_HERE'),
+        goal: { type: 'value_target', targets: { 0: 0x01, 1: 0x04 } },
+        attempts: 5, diff: 3,
+        chapter: 2,
+      },
+      {
+        title: 'C2: CHAIN',
+        desc: 'Startup → WriteBool → ReadBool → Disable. Encode all 4 node IDs in sequence.',
+        hint: 'a 4-node chain: Startup(02) writes a bool, ReadBool(03) reads it, Disable(05) acts on it. encode 02, 03, 05 at offsets 0, 1, 2. wait thats only 3 — include the Once(01) at the start.',
+        data: pad('STARTUP_WRITBOOL_READBOOL_DISABLE_CHAIN_GRAPH'),
+        goal: { type: 'value_target', targets: { 0: 0x02, 1: 0x03, 2: 0x05, 3: 0x01 } },
+        attempts: 6, diff: 4,
+        chapter: 2,
+      },
+      {
+        title: 'C2: PARALLEL',
+        desc: 'Two independent links: Button→Play and Button→Enable. Encode: 01,06,01,04',
+        hint: 'one Button(01) connects to two actions: Play(06) and Enable(04). the graph shows parallel branches from a single trigger. encode source,dest,source,dest.',
+        data: pad('ONE_BUTTON_TWO_ACTIONS_PARALLEL_BRANCHES_GRAPH'),
+        goal: { type: 'value_target', targets: { 0: 0x01, 1: 0x06, 2: 0x01, 3: 0x04 } },
+        attempts: 6, diff: 4,
+        chapter: 2,
+      },
+      {
+        title: 'C2: LOOP',
+        desc: 'A Once node loops back: Once→Enable→Once. Encode the cycle: 02,04,02',
+        hint: 'in a director graph, a Once(02) fires Enable(04), which triggers Once again — creating a feedback loop. encode the cycle as 02, 04, 02.',
+        data: pad('ONCE_ENABLE_ONCE_FEEDBACK_LOOP_IN_THE_GRAPH'),
+        goal: { type: 'value_target', targets: { 0: 0x02, 1: 0x04, 2: 0x02 } },
+        attempts: 5, diff: 4,
+        chapter: 2,
+      },
+      {
+        title: 'C2: FULL GRAPH',
+        desc: 'Encode a complete graph: Button(01)→Enable(04), Startup(02)→WriteBool(03), Once(02)→Play(06)',
+        hint: 'three links in one graph: source-dest pairs are 01-04, 02-03, 02-06. encode all six bytes: 01,04,02,03,02,06.',
+        data: pad('THREE_LINKS_FULL_DIRECTOR_GRAPH_ENCODE_ALL_BYTES'),
+        goal: { type: 'value_target', targets: { 0: 0x01, 1: 0x04, 2: 0x02, 3: 0x03, 4: 0x02, 5: 0x06 } },
+        attempts: 8, diff: 5,
+        chapter: 2,
       },
     ];
   },
@@ -1760,7 +1808,7 @@ const Game = {
   // ---- ACHIEVEMENTS ----
   achievementDefs: {
     tutorial: { name: 'Curious Student', desc: 'Complete the tutorial', icon: '📖' },
-    all_solved: { name: 'CHAOS MASTER', desc: 'Complete all 100 puzzles', icon: '👑' },
+    all_solved: { name: 'CHAOS MASTER', desc: 'Complete all 105 puzzles', icon: '👑' },
     perfect_0: { name: 'Flawless Start', desc: '3 stars on First Corruption', icon: '⭐' },
     perfect_1: { name: 'Surgeon', desc: '3 stars on Surgical Strike', icon: '🔪' },
     perfect_2: { name: 'Demolition Expert', desc: '3 stars on Zone Destroyer', icon: '💥' },
