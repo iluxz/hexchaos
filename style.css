@@ -47,7 +47,7 @@ canvas#particles {
 
 .screen.active { display: flex; }
 
-/* ΓöÇΓöÇ TITLE SCREEN ΓöÇΓöÇ */
+/* ---- TITLE SCREEN ---- */
 #title-screen {
   background: radial-gradient(ellipse at center, #0f0f1a 0%, var(--bg) 70%);
 }
@@ -123,7 +123,7 @@ canvas#particles {
   letter-spacing: 2px;
 }
 
-/* ΓöÇΓöÇ TUTORIAL ΓöÇΓöÇ */
+/* ---- TUTORIAL ---- */
 #tutorial-screen {
   background: var(--bg);
 }
@@ -159,7 +159,7 @@ canvas#particles {
   justify-content: center;
 }
 
-/* ΓöÇΓöÇ PUZZLE SELECT ΓöÇΓöÇ */
+/* ---- PUZZLE SELECT ---- */
 #puzzle-screen {
   background: var(--bg);
   justify-content: flex-start;
@@ -224,7 +224,7 @@ canvas#particles {
   letter-spacing: 1px;
 }
 
-/* ΓöÇΓöÇ GAME SCREEN ΓöÇΓöÇ */
+/* ---- GAME SCREEN ---- */
 #game-screen {
   background: var(--bg);
   justify-content: flex-start;
@@ -375,7 +375,7 @@ canvas#particles {
   background: rgba(255,68,68,0.1);
 }
 
-/* ΓöÇΓöÇ RESULT OVERLAY ΓöÇΓöÇ */
+/* ---- RESULT OVERLAY ---- */
 .overlay {
   position: fixed;
   top: 0; left: 0;
@@ -423,7 +423,7 @@ canvas#particles {
   line-height: 1.6;
 }
 
-/* ΓöÇΓöÇ FREE ROAM ΓöÇΓöÇ */
+/* ---- FREE ROAM ---- */
 #freeroam-screen {
   background: var(--bg);
   justify-content: flex-start;
@@ -492,7 +492,7 @@ canvas#particles {
 
 .launch-output.active { display: block; }
 
-/* ΓöÇΓöÇ ACHIEVEMENT TOAST ΓöÇΓöÇ */
+/* ---- ACHIEVEMENT TOAST ---- */
 #toast {
   position: fixed;
   top: 20px;
@@ -520,12 +520,12 @@ canvas#particles {
   font-size: 13px;
 }
 
-/* ΓöÇΓöÇ SCROLLBAR ΓöÇΓöÇ */
+/* ---- SCROLLBAR ---- */
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: var(--bg); }
 ::-webkit-scrollbar-thumb { background: #333; border-radius: 4px; }
 ::-webkit-scrollbar-thumb:hover { background: #555; }
 
-/* ΓöÇΓöÇ TRANSITION ΓöÇΓöÇ */
+/* ---- TRANSITION ---- */
 .screen { opacity: 0; transition: opacity 0.3s; pointer-events: none; }
 .screen.active { opacity: 1; pointer-events: all; }

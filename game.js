@@ -256,7 +256,7 @@ const Game = {
     }
   },
 
-  // ΓöÇΓöÇ TUTORIAL ΓöÇΓöÇ
+  // ---- TUTORIAL ----
   startTutorial() {
     this.tutStep = 0;
     this.renderTutorial();
@@ -276,7 +276,7 @@ const Game = {
     else { this.showScreen('title-screen'); this.unlockAchievement('tutorial', 'Curious Student'); }
   },
 
-  // ΓöÇΓöÇ PUZZLE SELECT ΓöÇΓöÇ
+  // ---- PUZZLE SELECT ----
   showPuzzles() {
     const grid = document.getElementById('puzzle-grid');
     grid.innerHTML = '';
@@ -296,7 +296,7 @@ const Game = {
     this.showScreen('puzzle-screen');
   },
 
-  // ΓöÇΓöÇ PUZZLE PLAYING ΓöÇΓöÇ
+  // ---- PUZZLE PLAYING ----
   startPuzzle(id) {
     this.current = id;
     const p = this.puzzles[id];
@@ -564,7 +564,7 @@ const Game = {
     this.setStatus(`set byte at 0x${this.selected.toString(16).toUpperCase()} to 0x${val.toString(16).toUpperCase().padStart(2, '0')}`);
   },
 
-  // ΓöÇΓöÇ FREE ROAM ΓöÇΓöÇ
+  // ---- FREE ROAM ----
   startFreeRoam() {
     if (!this.completed.every(Boolean)) {
       this.unlockAchievement('cheater', 'NICE TRY');
@@ -692,7 +692,7 @@ const Game = {
     Sfx.fail();
   },
 
-  // ΓöÇΓöÇ SETTINGS ΓöÇΓöÇ
+  // ---- SETTINGS ----
   showSettings() {
     this.updateSettingsUI();
     this.showScreen('settings-screen');
@@ -787,7 +787,7 @@ const Game = {
     if (!on) Sfx.click();
   },
 
-  // ΓöÇΓöÇ ACHIEVEMENTS ΓöÇΓöÇ
+  // ---- ACHIEVEMENTS ----
   achievementDefs: {
     tutorial: { name: 'Curious Student', desc: 'Complete the tutorial', icon: '📖' },
     all_solved: { name: 'CHAOS MASTER', desc: 'Complete all 8 puzzles', icon: '👑' },
@@ -962,7 +962,7 @@ const Game = {
     setTimeout(() => toast.classList.remove('show'), 3000);
   },
 
-  // ΓöÇΓöÇ KEYBOARD ΓöÇΓöÇ
+  // ---- KEYBOARD ----
   onKey(e) {
     // Konami code check
     if (typeof this.checkKonami === 'function') this.checkKonami(e.key);
