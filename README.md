@@ -6,7 +6,7 @@ a browser game: corrupt files, solve hex puzzles, embrace chaos.
 
 1. open `index.html` in any browser
 2. do the **tutorial** to learn hex editing
-3. solve **27 puzzles** with limited attempts
+3. solve **100 puzzles** with limited attempts
 4. earn **stars** (3 = perfect run)
 5. complete all puzzles to unlock **free roam**
 6. hunt for **secrets** hidden in the menu
