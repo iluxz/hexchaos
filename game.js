@@ -509,12 +509,21 @@ const Game = {
       }
     }
     if (t === 8) {
-      const changed = this.getDiff().filter(d => d !== pos);
-      if (changed.length > 0) {
-        const ht = changed[Math.floor(Math.random() * changed.length)];
-        this.corrupted[ht] = this.original[ht];
-        this.setStatus(`HEAL! byte 0x${ht.toString(16)} restored!`, false);
+      const g = this.puzzles[this.current].goal;
+      let target = -1;
+      if (g.type === 'field_hospital' && g.wounded) {
+        target = g.wounded.find(w => this.original[w] !== this.corrupted[w]);
+      }
+      if (target === -1 || target === undefined) {
+        const changed = this.getDiff().filter(d => d !== pos);
+        if (changed.length > 0) target = changed[Math.floor(Math.random() * changed.length)];
+      }
+      if (target >= 0 && target !== undefined) {
+        this.corrupted[target] = this.original[target];
+        this.setStatus(`HEAL! byte 0x${target.toString(16)} restored!`, false);
         Sfx.success();
+      } else {
+        this.setStatus('HEAL byte corrupted, but nothing to heal', false);
       }
     }
     this.corrupted[pos] = (this.original[pos] + 1) % 256;
