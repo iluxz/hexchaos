@@ -584,7 +584,8 @@ const Game = {
 
     document.getElementById('game-title').textContent = p.title;
     document.getElementById('game-desc').textContent = p.desc;
-    document.getElementById('game-hint').innerHTML = 'hint: ' + p.hint;
+    document.getElementById('game-hint').innerHTML = '';
+    document.getElementById('game-hint').style.display = 'none';
     this.updateAttempts();
     this.setStatus('solve the puzzle - double-click bytes to corrupt');
     this.renderHex();
@@ -866,6 +867,12 @@ const Game = {
         Sfx.fail();
         const diff = this.getDiff();
         this.setStatus(`wrong - ${diff.length} bytes changed, ${this.attemptsLeft} attempts left`, true);
+        // Show hint after 2 failed attempts
+        if (this.attemptsUsed >= 2) {
+          const hintEl = document.getElementById('game-hint');
+          hintEl.innerHTML = 'hint: ' + this.puzzles[this.current].hint;
+          hintEl.style.display = 'block';
+        }
       }
     }
   },
