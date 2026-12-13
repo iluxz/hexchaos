@@ -1212,6 +1212,22 @@ const Game = {
     this.showScreen('changelog-screen');
   },
 
+  resetData() {
+    if (!confirm('Are you sure? This will delete ALL progress, stars, achievements, and settings.')) return;
+    localStorage.removeItem('hexchaos_save');
+    localStorage.removeItem('hexchaos_theme');
+    localStorage.removeItem('hexchaos_music');
+    localStorage.removeItem('hexchaos_sfx');
+    localStorage.removeItem('hexchaos_vol');
+    this.completed = Array(this.puzzles.length).fill(false);
+    this.stars = Array(this.puzzles.length).fill(0);
+    this.achievements = new Set();
+    this.updateMenu();
+    Sfx.fail();
+    alert('All data reset. The chaos begins anew.');
+    this.showScreen('title-screen');
+  },
+
   // ---- ACHIEVEMENTS ----
   achievementDefs: {
     tutorial: { name: 'Curious Student', desc: 'Complete the tutorial', icon: '📖' },
