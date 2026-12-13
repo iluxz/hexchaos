@@ -1,0 +1,14 @@
+[package]
+name = "hexchaos"
+version = "0.1.0"
+edition = "2021"
+
+[dependencies]
+eframe = "0.29"
+egui = "0.29"
+rfd = "0.15"
+rodio = "0.23.0"
+
+[profile.release]
+opt-level = 2
+strip = true
