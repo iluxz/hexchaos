@@ -131,9 +131,9 @@ const Game = {
   achievements: new Set(),
 
   init() {
+    this.buildPuzzles();
     this.loadProgress();
     this.babyMode = localStorage.getItem('hexchaos_baby') === 'on';
-    this.buildPuzzles();
     this.updateMenu();
     Particles.init();
     this.initSecrets();
