@@ -1,0 +1,9 @@
+# build artifacts
+target/
+
+# rust
+Cargo.lock
+
+# os
+.DS_Store
+Thumbs.db
