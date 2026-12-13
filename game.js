@@ -1157,7 +1157,7 @@ const Game = {
 
   startMusic() {
     if (!this.music) {
-      this.music = new Audio('m14-Bbndg5jgeCI.webm');
+      this.music = new Audio('https://raw.githubusercontent.com/iluxz/void-records-2/vr2/tracks/m14-Bbndg5jgeCI.webm');
       this.music.loop = true;
       const vol = (localStorage.getItem('hexchaos_vol') || '30') / 100;
       this.music.volume = vol;
