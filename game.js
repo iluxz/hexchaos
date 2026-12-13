@@ -493,7 +493,6 @@ const Game = {
       { title: 'VT + ALL', desc: 'Key at 0, gold at 3, sequence+value: set 10ΓåÆAA, 20ΓåÆBB, 30ΓåÆCC', hint: 'everything combined', data: [69,86,69,82,89,95,77,69,67,72,65,78,73,67,95,67,79,77,66,73,78,69,68,95,73,78,84,79,95,79,78,69,95,70,73,78,65,76,95,67,72,65,76,76,69,78,71,69,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63], goal: {"type":"sequence_value","steps":[{"offset":10,"value":170},{"offset":20,"value":187},{"offset":30,"value":204}]}, special: [6,0,0,4,0,0,0,0,0,0,0,0,0,0,0,1,0,0,0,0,0,0,0,0,0,7,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0], attempts: 8, diff: 6 },
       { title: 'VT + ECHO', desc: 'Set bytes 0-3 to DE AD BE EF, bytes 4-7 must echo', hint: 'value target that creates an echo', data: [86,65,76,85,69,95,84,65,82,71,69,84,95,84,72,65,84,95,67,82,69,65,84,69,83,95,65,78,95,69,67,72,79,95,80,65,84,84,69,82,78,95,65,70,84,69,82,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63], goal: {"type":"value_echo","targets":{"0":222,"1":173,"2":190,"3":239},"echoStart":4}, attempts: 8, diff: 5 },
       { title: 'VT BINARY', desc: 'Set bytes 0-7 to 00 01 00 10 00 01 00 11', hint: 'looks like binary digits', data: [83,69,84,95,84,72,69,95,66,89,84,69,83,95,84,79,95,76,79,79,75,95,76,73,75,69,95,66,73,78,65,82,89,95,68,73,71,73,84,95,80,65,84,84,69,82,78,83,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63], goal: {"type":"value_target","targets":{"0":0,"1":1,"2":0,"3":16,"4":0,"5":1,"6":0,"7":17}}, attempts: 8, diff: 5 },
-      { title: '???', desc: 'a before c but b after e before FF and 0C', hint: 'the riddle speaks in byte truths. decode its meaning. what is before what, what comes after FF, what lurks at 0C. the answer is written in the language of hex.', data: [63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63,63], goal: {"type":"riddle"}, attempts: 99, diff: 5, milestone: 'riddle' },
       {
         title: 'BINARY GATE',
         desc: 'BINARY MODE! Set bytes 0-7 to 01001000 01000101 01001100 01001100 01001111 (HELLO)',
@@ -503,6 +502,14 @@ const Game = {
         attempts: 8, diff: 5,
         binary: true,
         milestone: 'binary',
+      },
+      {
+        title: 'FINAL COUNTDOWN',
+        desc: 'Corrupt bytes 63, 62, 61, 60, 59 in that exact reverse order',
+        hint: 'count down from the very last byte',
+        data: pad('COUNT_DOWN_FROM_THE_LAST_BYTE_IN_REVERSE_SEQUENCE'),
+        goal: { type: 'sequence', offsets: [63, 62, 61, 60, 59] },
+        attempts: 5, diff: 4,
       },
       {
         title: '???',
