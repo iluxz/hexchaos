@@ -111,17 +111,17 @@ const Game = {
 
   tutorial: [
     'welcome to <span class="highlight">hexchaos</span>',
-    'files are made of <span class="highlight">bytes</span>: values from 00 to FF',
-    'each byte is shown as <span class="highlight">2 hex digits</span>: <span class="highlight">0x48</span> = the letter H',
-    'the left column shows the <span class="highlight">offset</span> (position in the file)',
-    'the middle shows <span class="highlight">hex values</span> - click to select, double-click to corrupt',
-    'the right shows the <span class="highlight">ASCII</span> interpretation of those bytes',
-    'your goal: <span class="highlight">corrupt specific bytes</span> to solve each puzzle',
-    'changed bytes appear in <span class="highlight">orange/red</span> so you can track them',
-    'you have <span class="highlight">limited attempts</span> - think before you corrupt',
-    'earn <span class="highlight">stars</span> by solving with fewer attempts',
-    'complete all 8 puzzles to unlock <span class="highlight">FREE ROAM</span>',
-    'the chaos awaits, agent. good luck.',
+    'files are made of <span class="highlight">bytes</span>: values from <span style="color:var(--green)">00</span> to <span style="color:var(--red)">FF</span>',
+    'each byte is <span class="highlight">2 hex digits</span>: <span style="color:var(--yellow)">0x48</span> = the letter <span style="color:var(--green)">H</span><br><br><span style="color:var(--dim);font-size:14px">48 in hex = 72 in decimal = ASCII "H"</span>',
+    'the left column shows the <span class="highlight">offset</span> (position in the file)<br><br><span style="color:var(--dim);font-size:14px">offset 00000000 = first byte<br>offset 0000000F = 16th byte</span>',
+    'the middle shows <span class="highlight">hex values</span><br><br><span style="font-size:16px"><span style="color:var(--hex)">48 65 6C 6C 6F</span></span><br><span style="color:var(--dim);font-size:13px">= "Hello" in ASCII</span>',
+    'the right shows the <span class="highlight">ASCII</span> interpretation<br><br><span style="color:var(--green);font-size:16px">Hello</span><br><span style="color:var(--dim);font-size:13px">readable characters shown, others as "."</span>',
+    'your goal: <span class="highlight">corrupt specific bytes</span> to solve each puzzle<br><br><span style="color:var(--dim);font-size:13px">double-click a byte to randomize it<br>click a byte to select it for editing</span>',
+    'changed bytes appear in <span class="highlight" style="color:var(--changed)">orange/red</span> so you can track them<br><br><span style="font-size:16px"><span style="color:var(--hex)">48</span> <span style="color:var(--changed)">F4</span> <span style="color:var(--hex)">6C</span> <span style="color:var(--changed)">A2</span></span><br><span style="color:var(--dim);font-size:13px">bytes 1 and 3 are corrupted</span>',
+    'you have <span class="highlight">limited attempts</span> - think before you corrupt<br><br><span style="color:var(--dim);font-size:13px">submit wrong = lose an attempt<br>run out = puzzle failed</span>',
+    'earn <span class="highlight">stars</span> by solving with fewer attempts<br><br><span style="font-size:24px;color:var(--yellow)">★ ★ ★</span><br><span style="color:var(--dim);font-size:13px">3 stars = no wasted attempts</span>',
+    'complete all 8 puzzles to unlock <span class="highlight">FREE ROAM</span><br><br><span style="color:var(--dim);font-size:13px">open any file, corrupt it, save it, launch it</span>',
+    'the chaos awaits, agent. <span class="highlight">good luck.</span>',
   ],
 
   achievements: new Set(),
@@ -366,10 +366,31 @@ const Game = {
         };
         byte.ondblclick = (e) => {
           e.preventDefault();
-          this.corrupted[pos] = Math.floor(Math.random() * 256);
+          // TAS mode: corrupt to correct value
+          if (this.tasMode) {
+            const p = this.puzzles[this.current];
+            const g = p.goal;
+            let correct = false;
+            if (g.type === 'offsets' && g.offsets.includes(pos)) correct = true;
+            if (g.type === 'range' && pos >= g.start && pos < g.end) correct = true;
+            if (g.type === 'exactly' && pos < g.n) correct = true;
+            if (g.type === 'except' && !g.protected.includes(pos)) correct = true;
+            if (g.type === 'magic' && pos < g.bytes.length) { this.corrupted[pos] = g.bytes[pos]; this.selected = pos; this.renderHex(); Sfx.corrupt(); return; }
+            if (correct) {
+              this.corrupted[pos] = (this.original[pos] + 1) % 256;
+            } else {
+              this.corrupted[pos] = this.original[pos];
+            }
+          } else {
+            this.corrupted[pos] = Math.floor(Math.random() * 256);
+          }
           this.selected = pos;
           this.renderHex();
           Sfx.corrupt();
+          // Achievement: first corrupt
+          this.unlockAchievement('first_corrupt', 'Point of No Return');
+          // Achievement: ten corrupt
+          if (this.getDiff().length >= 10) this.unlockAchievement('ten_corrupt', 'Corruption Spree');
           this.setStatus(`corrupted byte at offset 0x${pos.toString(16).toUpperCase()}`);
         };
         rowDiv.appendChild(byte);
@@ -439,6 +460,7 @@ const Game = {
       
       if (this.completed.every(Boolean)) {
         this.unlockAchievement('all_solved', 'CHAOS MASTER');
+        if (this.stars.every(s => s >= 3)) this.unlockAchievement('all_perfect', 'PERFECT RUN');
       }
       if (stars === 3) {
         this.unlockAchievement('perfect_' + this.current, 'PERFECT: ' + this.puzzles[this.current].title);
@@ -537,6 +559,7 @@ const Game = {
     this.corrupted[this.selected] = val;
     this.renderHex();
     Sfx.corrupt();
+    this.unlockAchievement('byte_editor', 'Hands On');
     this.setStatus(`set byte at 0x${this.selected.toString(16).toUpperCase()} to 0x${val.toString(16).toUpperCase().padStart(2, '0')}`);
   },
 
@@ -552,6 +575,7 @@ const Game = {
     document.getElementById('fr-output').classList.remove('active');
     this.frOriginal = [];
     this.frCorrupted = [];
+    this.unlockAchievement('freeroam_entered', 'Unleashed');
     this.showScreen('freeroam-screen');
   },
 
@@ -637,6 +661,8 @@ const Game = {
     }
     this.renderFrHex();
     Sfx.corrupt();
+    const frDiff = this.frOriginal.filter((v, i) => v !== this.frCorrupted[i]).length;
+    if (frDiff >= 50) this.unlockAchievement('freeroam_corrupt', 'Agent of Chaos');
   },
 
   frRestore() {
@@ -691,6 +717,7 @@ const Game = {
     localStorage.setItem('hexchaos_theme', theme);
     this.applyTheme();
     this.updateSettingsUI();
+    if (theme === 'light') this.unlockAchievement('light_mode', 'Enlightened');
     Sfx.click();
   },
 
@@ -775,6 +802,9 @@ const Game = {
 
   // ΓöÇΓöÇ KEYBOARD ΓöÇΓöÇ
   onKey(e) {
+    // Konami code check
+    this.checkKonami(e.key);
+    
     if (this.screen === 'game-screen') {
       if (e.key === 'Enter') {
         const editEl = document.getElementById('byte-edit');
@@ -853,3 +883,4 @@ if (localStorage.getItem('hexchaos_music') === 'on') {
   document.addEventListener('click', startMusicOnInteract);
   document.addEventListener('keydown', startMusicOnInteract);
 }
+
