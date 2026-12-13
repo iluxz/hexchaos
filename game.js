@@ -1078,6 +1078,75 @@ const Game = {
     if (!on) Sfx.click();
   },
 
+  // ---- UPDATE LOG ----
+  changelog: [
+    { version: 'v1.4.0', date: '2026-12-12', title: 'POLISH', items: [
+      'update log screen + CHANGELOG.md',
+      'file split: index.html + style.css + game.js',
+      'red FF favicon',
+    ]},
+    { version: 'v1.3.0', date: '2026-12-12', title: 'META', items: [
+      'achievements menu (20 achievements with icons + descriptions)',
+      'admin panel (konami: up up down down left right left right right left b a b a)',
+      'admin: skip puzzle, auto-solve, unlock all, TAS mode, godmode, remote control',
+      'hidden secrets in main menu (two-step reveal)',
+      'tutorial visuals with hex byte examples',
+      'bugfixes: double-click, menu overflow, mojibake, achievement counter',
+    ]},
+    { version: 'v1.2.0', date: '2026-12-12', title: 'SPECIAL BYTES', items: [
+      '8 special byte types: mine, star penalty, shield, gold, chain, key, fake mine, heal',
+      'special bytes shown as emoji icons with colored backgrounds',
+      '3 new puzzles: KEYMASTER, GOLD RUSH, CHAIN REACTION, FIELD HOSPITAL',
+      'MINEFIELD updated with hidden mines + fake mines',
+      'star penalty and gold bonus scoring',
+    ]},
+    { version: 'v1.1.0', date: '2026-12-12', title: 'EXPANSION', items: [
+      'puzzles expanded: 8 to 24',
+      'new goal types: mirror, stride, spread, except_range, exactly_range, echo',
+      'puzzle grid: 4 columns to 6 columns with scroll',
+      'new mechanics: MIRROR, CHECKSUM, DIAGONAL, SCATTER, ECHO, INVERTED, BOMB, GENESIS',
+    ]},
+    { version: 'v1.0.0', date: '2026-12-12', title: 'GENESIS', items: [
+      'initial release - browser game',
+      '8 puzzles with star ratings',
+      '12-step tutorial with visuals',
+      'free roam mode (locked until all puzzles complete)',
+      'dark/light theme, background music, sound effects',
+      'manual byte editing + double-click randomize',
+      'keyboard controls, localStorage save, achievement toasts',
+      'particle background, red FF favicon',
+    ]},
+  ],
+
+  showChangelog() {
+    const el = document.getElementById('changelog-content');
+    el.innerHTML = '';
+    for (const entry of this.changelog) {
+      const block = document.createElement('div');
+      block.style.cssText = 'margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid #2a2a3a';
+      
+      const header = document.createElement('div');
+      header.style.cssText = 'display:flex;align-items:center;gap:12px;margin-bottom:8px';
+      header.innerHTML = `
+        <span style="color:var(--blue);font-size:16px;font-weight:bold;letter-spacing:2px">${entry.version}</span>
+        <span style="color:var(--dim);font-size:12px">${entry.date}</span>
+        <span style="color:var(--red);font-size:12px;letter-spacing:3px">${entry.title}</span>
+      `;
+      block.appendChild(header);
+      
+      const list = document.createElement('div');
+      for (const item of entry.items) {
+        const li = document.createElement('div');
+        li.style.cssText = 'color:var(--text);font-size:13px;padding:3px 0;padding-left:16px;position:relative';
+        li.innerHTML = `<span style="position:absolute;left:0;color:var(--dim)">&gt;</span> ${item}`;
+        list.appendChild(li);
+      }
+      block.appendChild(list);
+      el.appendChild(block);
+    }
+    this.showScreen('changelog-screen');
+  },
+
   // ---- ACHIEVEMENTS ----
   achievementDefs: {
     tutorial: { name: 'Curious Student', desc: 'Complete the tutorial', icon: '📖' },

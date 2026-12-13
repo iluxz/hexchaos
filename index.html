@@ -16,10 +16,11 @@
   <div class="title-logo">HEXCHAOS</div>
   <div class="title-sub">corrupt files . solve puzzles . embrace chaos</div>
   <button class="menu-btn" onclick="Game.startTutorial()">[ TUTORIAL ]<span class="sub">learn hex editing</span></button>
-  <button class="menu-btn" onclick="Game.showPuzzles()">[ PUZZLES ]<span class="sub" id="puzzle-progress">0/24 complete</span></button>
+  <button class="menu-btn" onclick="Game.showPuzzles()">[ PUZZLES ]<span class="sub" id="puzzle-progress">0/27 complete</span></button>
   <button class="menu-btn locked" id="freeroam-btn" onclick="Game.startFreeRoam()">[ FREE ROAM ]<span class="sub" id="freeroam-hint">locked - complete all puzzles</span></button>
   <button class="menu-btn" onclick="Game.showSettings()">[ SETTINGS ]<span class="sub">theme, music</span></button>
   <button class="menu-btn" onclick="Game.showAchievements()">[ ACHIEVEMENTS ]<span class="sub" id="ach-progress">0 unlocked</span></button>
+  <button class="menu-btn" onclick="Game.showChangelog()">[ UPDATE LOG ]<span class="sub">v1.4.0</span></button>
   <div id="menu-secret" style="margin-top:30px;height:20px"></div>
 </div>
 
@@ -111,6 +112,16 @@
     </div>
     
     <button class="game-btn primary" onclick="Game.showScreen('title-screen')">[ BACK ]</button>
+  </div>
+</div>
+
+<!-- CHANGELOG -->
+<div id="changelog-screen" class="screen">
+  <div class="tutorial-box" style="max-width:750px">
+    <div style="font-size:24px;color:var(--blue);letter-spacing:4px;margin-bottom:6px">UPDATE LOG</div>
+    <div style="color:var(--dim);font-size:12px;letter-spacing:2px;margin-bottom:20px">hexchaos v1.4.0</div>
+    <div id="changelog-content" style="max-height:60vh;overflow-y:auto;padding-right:8px"></div>
+    <button class="game-btn primary" style="margin-top:16px" onclick="Game.showScreen('title-screen')">[ BACK ]</button>
   </div>
 </div>
 
