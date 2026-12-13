@@ -590,6 +590,40 @@ const Game = {
     }, 600);
   },
 
+  updateTimerDisplay() {
+    const el = document.getElementById('game-timer');
+    if (!el) return;
+    const m = Math.floor(this.puzzleTimer / 60);
+    const s = this.puzzleTimer % 60;
+    el.textContent = `${m}:${s.toString().padStart(2, '0')}`;
+    // Speed bonus indicator
+    const p = this.puzzles[this.current];
+    const par = p.diff * 15; // par time = difficulty * 15 seconds
+    if (this.puzzleTimer > par * 2) el.style.color = 'var(--red)';
+    else if (this.puzzleTimer > par) el.style.color = 'var(--orange)';
+    else el.style.color = 'var(--green)';
+  },
+
+  addCombo() {
+    this.combo++;
+    this.maxCombo = Math.max(this.maxCombo, this.combo);
+    this.comboMultiplier = 1 + Math.floor(this.combo / 3) * 0.5; // +0.5x every 3 combo
+    const el = document.getElementById('game-combo');
+    if (el) {
+      el.textContent = `x${this.comboMultiplier} combo:${this.combo}`;
+      el.style.color = this.combo >= 6 ? 'var(--yellow)' : this.combo >= 3 ? 'var(--orange)' : 'var(--dim)';
+      el.style.transform = 'scale(1.3)';
+      setTimeout(() => { if (el) el.style.transform = 'scale(1)'; }, 150);
+    }
+  },
+
+  resetCombo() {
+    this.combo = 0;
+    this.comboMultiplier = 1;
+    const el = document.getElementById('game-combo');
+    if (el) { el.textContent = ''; }
+  },
+
   // ---- PUZZLE PLAYING ----
   startPuzzle(id) {
     this.current = id;
@@ -609,6 +643,17 @@ const Game = {
     this.keyUnlocked = !this.specialBytes.includes(6); // if no key byte, already unlocked
     this.starPenalty = 0;
     this.mineHit = false;
+    this.combo = 0;
+    this.maxCombo = 0;
+    this.comboMultiplier = 1;
+    
+    // Start timer
+    this.puzzleTimer = 0;
+    clearInterval(this.timerInterval);
+    this.timerInterval = setInterval(() => {
+      this.puzzleTimer++;
+      this.updateTimerDisplay();
+    }, 1000);
 
     document.getElementById('game-title').textContent = p.title;
     document.getElementById('game-desc').textContent = p.desc;
@@ -724,6 +769,7 @@ const Game = {
           this.selected = pos;
           this.renderHex();
           Sfx.corrupt();
+          this.addCombo();
           this.unlockAchievement('first_corrupt', 'Point of No Return');
           if (this.getDiff().length >= 10) this.unlockAchievement('ten_corrupt', 'Corruption Spree');
           if (!this.setStatus.called) this.setStatus(`corrupted byte at offset 0x${pos.toString(16).toUpperCase()}`);
@@ -843,6 +889,7 @@ const Game = {
 
   submitPuzzle() {
     if (this.checkGoal()) {
+      clearInterval(this.timerInterval);
       // Baby mode: no stars, no completion
       if (this.babyMode) {
         this.setStatus('solved with BABY MODE - no stars, no completion credit', true);
@@ -856,6 +903,17 @@ const Game = {
       }
       
       let stars = this.attemptsUsed === 0 ? 3 : this.attemptsUsed <= 2 ? 2 : 1;
+      // Speed bonus: under par time = +1 star (max 3)
+      const par = this.puzzles[this.current].diff * 15;
+      if (this.puzzleTimer <= par && stars < 3) {
+        stars++;
+        this.setStatus('SPEED BONUS! +1 star', false);
+      }
+      // Combo bonus: high combo = better star chance
+      if (this.maxCombo >= 6 && stars < 3) {
+        stars++;
+        this.setStatus('COMBO BONUS! +1 star', false);
+      }
       // Apply star penalty
       if (this.starPenalty > 0) {
         stars = Math.max(1, stars - this.starPenalty);
@@ -872,6 +930,11 @@ const Game = {
       this.completed[this.current] = true;
       this.stars[this.current] = Math.max(this.stars[this.current], stars);
       this.saveProgress();
+      
+      // Show time + combo in result
+      const timeStr = `${Math.floor(this.puzzleTimer/60)}:${(this.puzzleTimer%60).toString().padStart(2,'0')}`;
+      const resultInfo = document.getElementById('result-info');
+      if (resultInfo) resultInfo.textContent = `time: ${timeStr} | max combo: ${this.maxCombo} | attempts: ${this.attemptsUsed}`;
       
       Sfx.success();
       this.showResult(true, stars);
@@ -893,6 +956,7 @@ const Game = {
         this.showResult(false, 0);
       } else {
         Sfx.fail();
+        this.resetCombo();
         const diff = this.getDiff();
         this.setStatus(`wrong - ${diff.length} bytes changed, ${this.attemptsLeft} attempts left`, true);
         // Show hint after 2 failed attempts
@@ -901,6 +965,10 @@ const Game = {
           hintEl.innerHTML = 'hint: ' + this.puzzles[this.current].hint;
           hintEl.style.display = 'block';
         }
+        // Screen shake on wrong
+        const gs = document.getElementById('game-screen');
+        gs.style.animation = 'none'; gs.offsetHeight;
+        gs.style.animation = 'shake 0.3s ease-in-out';
       }
     }
   },
@@ -960,10 +1028,12 @@ const Game = {
   },
 
   quitPuzzle() {
+    clearInterval(this.timerInterval);
     this.showPuzzles();
   },
 
   resetPuzzle() {
+    clearInterval(this.timerInterval);
     this.corrupted = [...this.original];
     this.selected = null;
     document.getElementById('byte-edit').style.display = 'none';
@@ -1478,6 +1548,11 @@ const Game = {
   },
   babyMode: false,
   tasMode: false,
+  puzzleTimer: 0,
+  timerInterval: null,
+  combo: 0,
+  maxCombo: 0,
+  comboMultiplier: 1,
   godmode: false,
   remoteWs: null,
   konamiBuffer: [],
