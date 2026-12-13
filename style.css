@@ -123,6 +123,61 @@ canvas#particles {
   letter-spacing: 2px;
 }
 
+.menu-container {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.menu-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 8px;
+}
+
+.menu-btn.small {
+  min-width: 180px;
+  padding: 10px 20px;
+  font-size: 14px;
+}
+
+/* title hover effect */
+.title-logo {
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.title-logo:hover {
+  text-shadow: 0 0 60px rgba(255,68,68,0.7), 0 0 120px rgba(255,68,68,0.3);
+}
+.title-logo.clicks-3 { animation: glitch 0.5s infinite; }
+.title-logo.clicks-5 { color: var(--purple); text-shadow: 0 0 40px rgba(170,68,255,0.5); }
+
+/* secret hidden elements */
+.secret-dot {
+  position: fixed;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #1a1a2a;
+  cursor: pointer;
+  z-index: 5;
+  transition: background 0.3s;
+}
+.secret-dot:hover { background: var(--purple); box-shadow: 0 0 8px var(--purple); }
+.secret-dot.found { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
+
+#footer-hex {
+  font-family: 'Consolas', monospace;
+}
+#footer-hex span {
+  cursor: pointer;
+  padding: 0 2px;
+  transition: color 0.2s;
+}
+#footer-hex span:hover { color: var(--red) !important; }
+#footer-hex span.found { color: var(--yellow) !important; }
+
 /* ---- TUTORIAL ---- */
 #tutorial-screen {
   background: var(--bg);

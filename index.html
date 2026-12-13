@@ -13,15 +13,22 @@
 
 <!-- TITLE -->
 <div id="title-screen" class="screen active">
-  <div class="title-logo">HEXCHAOS</div>
+  <div class="title-logo" id="title-logo" onclick="Game.titleClick()">HEXCHAOS</div>
   <div class="title-sub">corrupt files . solve puzzles . embrace chaos</div>
-  <button class="menu-btn" onclick="Game.startTutorial()">[ TUTORIAL ]<span class="sub">learn hex editing</span></button>
-  <button class="menu-btn" onclick="Game.showPuzzles()">[ PUZZLES ]<span class="sub" id="puzzle-progress">0/27 complete</span></button>
-  <button class="menu-btn locked" id="freeroam-btn" onclick="Game.startFreeRoam()">[ FREE ROAM ]<span class="sub" id="freeroam-hint">locked - complete all puzzles</span></button>
-  <button class="menu-btn" onclick="Game.showSettings()">[ SETTINGS ]<span class="sub">theme, music</span></button>
-  <button class="menu-btn" onclick="Game.showAchievements()">[ ACHIEVEMENTS ]<span class="sub" id="ach-progress">0 unlocked</span></button>
-  <button class="menu-btn" onclick="Game.showChangelog()">[ UPDATE LOG ]<span class="sub">v1.4.0</span></button>
-  <div id="menu-secret" style="margin-top:30px;height:20px"></div>
+  <div class="menu-container">
+    <button class="menu-btn" onclick="Game.startTutorial()">[ TUTORIAL ]<span class="sub">learn hex editing</span></button>
+    <button class="menu-btn" onclick="Game.showPuzzles()">[ PUZZLES ]<span class="sub" id="puzzle-progress">0/27 complete</span></button>
+    <button class="menu-btn locked" id="freeroam-btn" onclick="Game.startFreeRoam()">[ FREE ROAM ]<span class="sub" id="freeroam-hint">locked - complete all puzzles</span></button>
+    <div class="menu-row">
+      <button class="menu-btn small" onclick="Game.showSettings()">[ SETTINGS ]</button>
+      <button class="menu-btn small" onclick="Game.showAchievements()">[ ACHIEVEMENTS ]<span class="sub" id="ach-progress">0 unlocked</span></button>
+      <button class="menu-btn small" onclick="Game.showChangelog()">[ UPDATE LOG ]<span class="sub">v1.5.0</span></button>
+    </div>
+  </div>
+  <div id="menu-secret" style="margin-top:20px;height:20px"></div>
+  <div id="menu-footer" style="position:fixed;bottom:12px;width:100%;text-align:center;color:#2a2a3a;font-size:10px;letter-spacing:2px">
+    <span id="footer-hex" style="cursor:default"></span>
+  </div>
 </div>
 
 <!-- TUTORIAL -->
