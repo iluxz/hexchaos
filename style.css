@@ -609,6 +609,22 @@ canvas#particles {
   100% { opacity: 0; }
 }
 
+/* binary mode */
+.hex-byte.binary {
+  width: 68px;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+.game-binary-badge {
+  background: var(--purple);
+  color: white;
+  font-size: 10px;
+  padding: 2px 8px;
+  letter-spacing: 2px;
+  font-weight: bold;
+}
+
 /* ---- SCROLLBAR ---- */
 ::-webkit-scrollbar { width: 8px; }
 ::-webkit-scrollbar-track { background: var(--bg); }

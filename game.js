@@ -124,7 +124,7 @@ const Game = {
     'changed bytes appear in <span class="highlight" style="color:var(--changed)">orange/red</span> so you can track them<br><br><span style="font-size:16px"><span style="color:var(--hex)">48</span> <span style="color:var(--changed)">F4</span> <span style="color:var(--hex)">6C</span> <span style="color:var(--changed)">A2</span></span><br><span style="color:var(--dim);font-size:13px">bytes 1 and 3 are corrupted</span>',
     'you have <span class="highlight">limited attempts</span> - think before you corrupt<br><br><span style="color:var(--dim);font-size:13px">submit wrong = lose an attempt<br>run out = puzzle failed</span>',
     'earn <span class="highlight">stars</span> by solving with fewer attempts<br><br><span style="font-size:24px;color:var(--yellow)">★ ★ ★</span><br><span style="color:var(--dim);font-size:13px">3 stars = no wasted attempts</span>',
-    'complete all 27 puzzles to unlock <span class="highlight">FREE ROAM</span><br><br><span style="color:var(--dim);font-size:13px">open any file, corrupt it, save it, launch it</span>',
+    'complete all 29 puzzles to unlock <span class="highlight">FREE ROAM</span><br><br><span style="color:var(--dim);font-size:13px">open any file, corrupt it, save it, launch it</span>',
     'the chaos awaits, agent. <span class="highlight">good luck.</span>',
   ],
 
@@ -423,6 +423,27 @@ const Game = {
         special: (() => { const s = new Array(64).fill(0); s[5] = 8; s[27] = 8; s[47] = 8; s[52] = 1; s[58] = 7; return s; })(),
         attempts: 6, diff: 4,
       },
+      {
+        title: 'BINARY GATE',
+        desc: 'BINARY MODE! Set bytes 0-7 to 01001000 01000101 01001100 01001100 01001111 (HELLO)',
+        hint: 'NEW: the display shows binary (0s and 1s) instead of hex! type binary values in the edit box. 01001000=H, 01000101=E, 01001100=L, 01001100=L, 01001111=O',
+        data: pad('BINARY_MODE_ACTIVATED_WELCOME_TO_THE_REAL_CHAOS'),
+        goal: { type: 'value_target', targets: { 0: 0x48, 1: 0x45, 2: 0x4C, 3: 0x4C, 4: 0x4F } },
+        attempts: 8, diff: 5,
+        binary: true,
+        milestone: 'binary',
+      },
+      {
+        title: '???',
+        desc: 'a before c but b after e before FF and 0C',
+        hint: 'the riddle speaks in byte truths. decode its meaning. what is before what, what comes after FF, what lurks at 0C. the answer is written in the language of hex... and binary.',
+        data: pad('????????????????????????????????????????????????????????????????'),
+        goal: { type: 'riddle' },
+        attempts: 99,
+        diff: 5,
+        binary: true,
+        milestone: 'riddle',
+      },
     ];
   },
 
@@ -504,6 +525,10 @@ const Game = {
     const t = this.specialBytes[pos] || 0;
     const puzzle = this.puzzles[this.current];
     const isRestore = !!puzzle.cleanData;
+    
+    // Track sequence
+    if (!this.sequenceLog) this.sequenceLog = [];
+    this.sequenceLog.push(pos);
     
     // For restore puzzles: double-click restores the byte
     if (isRestore) {
@@ -624,6 +649,16 @@ const Game = {
     if (el) { el.textContent = ''; }
   },
 
+  // Binary mode: display bytes as 00000000 instead of hex
+  binaryMode: false,
+
+  getByteDisplay(pos, val) {
+    if (this.binaryMode) {
+      return val.toString(2).padStart(8, '0');
+    }
+    return val.toString(16).toUpperCase().padStart(2, '0');
+  },
+
   // ---- PUZZLE PLAYING ----
   startPuzzle(id) {
     this.current = id;
@@ -646,6 +681,8 @@ const Game = {
     this.combo = 0;
     this.maxCombo = 0;
     this.comboMultiplier = 1;
+    this.binaryMode = !!p.binary;
+    this.sequenceLog = [];
     
     // Start timer
     this.puzzleTimer = 0;
@@ -657,6 +694,7 @@ const Game = {
 
     document.getElementById('game-title').textContent = p.title;
     document.getElementById('game-desc').textContent = p.desc;
+    document.getElementById('game-binary-badge').style.display = p.binary ? '' : 'none';
     document.getElementById('game-hint').innerHTML = '';
     document.getElementById('game-hint').style.display = 'none';
     this.updateAttempts();
@@ -699,7 +737,7 @@ const Game = {
         if (pos >= this.corrupted.length) break;
         
         const byte = document.createElement('span');
-        byte.className = 'hex-byte';
+        byte.className = 'hex-byte' + (this.binaryMode ? ' binary' : '');
         const changed = this.original[pos] !== this.corrupted[pos];
         const special = this.getByteStyle(pos);
         if (changed) byte.classList.add('changed');
@@ -725,7 +763,7 @@ const Game = {
           byte.style.cssText = `background:${special.bg};font-size:11px;color:${special.color}`;
           byte.title = `special byte type ${stype}`;
         } else {
-          byte.textContent = this.corrupted[pos].toString(16).toUpperCase().padStart(2, '0');
+          byte.textContent = this.getByteDisplay(pos, this.corrupted[pos]);
           if (special && changed && stype !== 1 && stype !== 7) byte.style.color = special.color;
         }
         
@@ -744,7 +782,9 @@ const Game = {
           const editEl = document.getElementById('byte-edit');
           const input = document.getElementById('byte-input');
           editEl.style.display = 'inline';
-          input.value = this.corrupted[pos].toString(16).toUpperCase().padStart(2, '0');
+          input.value = this.binaryMode 
+            ? this.corrupted[pos].toString(2).padStart(8, '0')
+            : this.corrupted[pos].toString(16).toUpperCase().padStart(2, '0');
           input.focus();
           input.select();
         };
@@ -882,6 +922,107 @@ const Game = {
           if (!g.wounded.includes(i) && this.original[i] !== this.corrupted[i]) newCorrupt++;
         }
         return healed >= g.healCount && newCorrupt === g.corruptCount;
+      }
+      case 'ranges': {
+        const diff = this.getDiff();
+        const expected = [];
+        for (const [s, e] of g.ranges) for (let i = s; i < e; i++) expected.push(i);
+        if (diff.length !== expected.length) return false;
+        return diff.every(d => expected.includes(d));
+      }
+      case 'spread': {
+        const diff = this.getDiff();
+        if (diff.length !== g.n) return false;
+        const minGap = g.minGap || 1;
+        for (let i = 1; i < diff.length; i++) {
+          if (diff[i] - diff[i-1] < minGap) return false;
+        }
+        return true;
+      }
+      case 'sequence': {
+        const diff = this.getDiff();
+        const target = new Set(g.offsets);
+        if (diff.length !== g.offsets.length) return false;
+        if (!diff.every(d => target.has(d))) return false;
+        if (g.exact && this.sequenceLog) {
+          const log = this.sequenceLog.filter(o => target.has(o));
+          if (log.length !== g.offsets.length) return false;
+          for (let i = 0; i < g.offsets.length; i++) {
+            if (log[i] !== g.offsets[i]) return false;
+          }
+        }
+        return true;
+      }
+      case 'sequence_skip': {
+        const actual = g.offsets.filter(o => !g.skip.includes(o));
+        const diff = this.getDiff();
+        const target = new Set(actual);
+        if (diff.length !== actual.length) return false;
+        return diff.every(d => target.has(d));
+      }
+      case 'sequence_mixed': {
+        for (const r of g.restore) {
+          if (this.original[r] !== this.corrupted[r]) return false;
+        }
+        const diff = this.getDiff();
+        const corruptSet = new Set(g.corrupt);
+        if (diff.length !== g.corrupt.length) return false;
+        return diff.every(d => corruptSet.has(d));
+      }
+      case 'value_target': {
+        for (const [offset, val] of Object.entries(g.targets)) {
+          if (this.corrupted[parseInt(offset)] !== val) return false;
+        }
+        return true;
+      }
+      case 'value_target_skip': {
+        for (const [offset, val] of Object.entries(g.targets)) {
+          const o = parseInt(offset);
+          if (g.skip && g.skip.includes(o)) continue;
+          if (this.corrupted[o] !== val) return false;
+        }
+        return true;
+      }
+      case 'sequence_value': {
+        for (const step of g.steps) {
+          if (this.corrupted[step.offset] !== step.value) return false;
+        }
+        return true;
+      }
+      case 'sequence_echo': {
+        const diff = this.getDiff();
+        if (diff.length < g.offsets.length) return false;
+        if (!g.offsets.every(o => this.corrupted[o] !== this.original[o])) return false;
+        for (let i = 0; i < g.offsets.length; i++) {
+          if (this.corrupted[g.echoStart + i] !== this.corrupted[g.offsets[i]]) return false;
+        }
+        return true;
+      }
+      case 'value_echo': {
+        for (const [offset, val] of Object.entries(g.targets)) {
+          if (this.corrupted[parseInt(offset)] !== val) return false;
+        }
+        const keys = Object.keys(g.targets);
+        for (let i = 0; i < keys.length; i++) {
+          if (this.corrupted[g.echoStart + i] !== this.corrupted[parseInt(keys[i])]) return false;
+        }
+        return true;
+      }
+      case 'restore_and_value': {
+        for (const r of g.restore) {
+          if (this.original[r] !== this.corrupted[r]) return false;
+        }
+        for (const [offset, val] of Object.entries(g.targets)) {
+          if (this.corrupted[parseInt(offset)] !== val) return false;
+        }
+        return true;
+      }
+      case 'riddle': {
+        const answer = [0x61, 0x63, 0x65, 0x62, 0xFF, 0x0C];
+        for (let i = 0; i < answer.length; i++) {
+          if (this.corrupted[i] !== answer[i]) return false;
+        }
+        return true;
       }
     }
     return false;
@@ -1046,9 +1187,14 @@ const Game = {
   applyByteEdit() {
     if (this.selected === null) return;
     const input = document.getElementById('byte-input');
-    const val = parseInt(input.value, 16);
+    let val;
+    if (this.binaryMode) {
+      val = parseInt(input.value, 2);
+    } else {
+      val = parseInt(input.value, 16);
+    }
     if (isNaN(val) || val < 0 || val > 255) {
-      this.setStatus('invalid hex value (00-FF)', true);
+      this.setStatus(this.binaryMode ? 'invalid binary (00000000-11111111)' : 'invalid hex value (00-FF)', true);
       return;
     }
     this.corrupted[this.selected] = val;
@@ -1501,7 +1647,7 @@ const Game = {
   // ---- ACHIEVEMENTS ----
   achievementDefs: {
     tutorial: { name: 'Curious Student', desc: 'Complete the tutorial', icon: '📖' },
-    all_solved: { name: 'CHAOS MASTER', desc: 'Complete all 27 puzzles', icon: '👑' },
+    all_solved: { name: 'CHAOS MASTER', desc: 'Complete all 29 puzzles', icon: '👑' },
     perfect_0: { name: 'Flawless Start', desc: '3 stars on First Corruption', icon: '⭐' },
     perfect_1: { name: 'Surgeon', desc: '3 stars on Surgical Strike', icon: '🔪' },
     perfect_2: { name: 'Demolition Expert', desc: '3 stars on Zone Destroyer', icon: '💥' },

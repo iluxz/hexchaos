@@ -17,7 +17,7 @@
   <div class="title-sub">corrupt files . solve puzzles . embrace chaos</div>
   <div class="menu-container">
     <button class="menu-btn" onclick="Game.startTutorial()">[ TUTORIAL ]<span class="sub">learn hex editing</span></button>
-    <button class="menu-btn" onclick="Game.showPuzzles()">[ PUZZLES ]<span class="sub" id="puzzle-progress">0/27 complete</span></button>
+    <button class="menu-btn" onclick="Game.showPuzzles()">[ PUZZLES ]<span class="sub" id="puzzle-progress">0/29 complete</span></button>
     <button class="menu-btn locked" id="freeroam-btn" onclick="Game.startFreeRoam()">[ FREE ROAM ]<span class="sub" id="freeroam-hint">locked - complete all puzzles</span></button>
     <div class="menu-row">
       <button class="menu-btn small" onclick="Game.showSettings()">[ SETTINGS ]</button>
@@ -57,6 +57,7 @@
     <span class="puzzle-desc" id="game-desc"></span>
     <span id="game-timer" style="font-family:monospace;font-size:16px;color:var(--green);min-width:50px"></span>
     <span id="game-combo" style="font-family:monospace;font-size:13px;color:var(--dim);min-width:100px;transition:transform 0.15s"></span>
+    <span id="game-binary-badge" class="game-binary-badge" style="display:none">BINARY</span>
     <span class="attempts">attempts: <span class="count" id="game-attempts"></span></span>
   </div>
   <div class="game-hint" id="game-hint"></div>
