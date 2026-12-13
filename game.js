@@ -216,7 +216,7 @@ const Game = {
         hint: 'offsets 0, 4, and 8 are PROTECTED (shown in purple) - corrupt any other 5+ bytes. careful of hidden mines!',
         data: pad('PROTECT THESE: xxx KEEP SAFE'),
         goal: { type: 'except', min: 5, protected: [0, 4, 8] },
-        special: (() => { const s = new Array(64).fill(0); s[3] = 1; s[10] = 7; s[15] = 1; s[20] = 7; return s; })(),
+        special: (() => { const s = new Array(64).fill(0); s[7] = 1; s[19] = 7; s[31] = 1; s[43] = 7; s[55] = 1; return s; })(),
         attempts: 5, diff: 4,
       },
       {
@@ -373,7 +373,7 @@ const Game = {
         hint: 'the blue KEY byte must be corrupted before any other byte unlocks',
         data: pad('FIND THE KEY AND UNLOCK THE CHAOS WITHIN THIS FILE'),
         goal: { type: 'exactly', n: 5 },
-        special: (() => { const s = new Array(64).fill(0); s[10] = 6; return s; })(),
+        special: (() => { const s = new Array(64).fill(0); s[4] = 6; s[22] = 1; s[40] = 1; return s; })(),
         attempts: 5, diff: 4,
       },
       {
@@ -382,7 +382,7 @@ const Game = {
         hint: 'the gold byte gives +1 star if you corrupt it. corrupt exactly 4 bytes.',
         data: pad('FIND THE GOLDEN BYTE AND CLAIM YOUR BONUS REWARD_OK'),
         goal: { type: 'exactly', n: 4 },
-        special: (() => { const s = new Array(64).fill(0); s[7] = 4; return s; })(),
+        special: (() => { const s = new Array(64).fill(0); s[3] = 4; s[35] = 4; return s; })(),
         attempts: 5, diff: 3,
       },
       {
@@ -391,7 +391,7 @@ const Game = {
         hint: 'the orange chain byte corrupts the next byte automatically. use it wisely.',
         data: pad('TRIGGER THE CHAIN REACTION AND WATCH THE CORRUPTION_SPREAD'),
         goal: { type: 'exactly', n: 3 },
-        special: (() => { const s = new Array(64).fill(0); s[5] = 5; return s; })(),
+        special: (() => { const s = new Array(64).fill(0); s[11] = 5; s[42] = 5; return s; })(),
         attempts: 5, diff: 4,
       },
       {
@@ -404,7 +404,7 @@ const Game = {
           return a;
         })(),
         goal: { type: 'field_hospital', healCount: 3, corruptCount: 2, wounded: [2, 8, 14, 22, 30, 38] },
-        special: (() => { const s = new Array(64).fill(0); s[5] = 8; s[18] = 8; s[33] = 8; return s; })(),
+        special: (() => { const s = new Array(64).fill(0); s[5] = 8; s[27] = 8; s[47] = 8; s[52] = 1; s[58] = 7; return s; })(),
         attempts: 6, diff: 4,
       },
     ];
@@ -634,13 +634,13 @@ const Game = {
           else if (minDist === 3) byte.classList.add('mine-glow-1');
         }
         
-        if (special && !changed) {
+        if (special && !changed && t !== 1 && t !== 7) {
           byte.textContent = special.label;
           byte.style.cssText = `background:${special.bg};font-size:11px;color:${special.color}`;
           byte.title = `special byte type ${this.specialBytes[pos]}`;
         } else {
           byte.textContent = this.corrupted[pos].toString(16).toUpperCase().padStart(2, '0');
-          if (special && changed) byte.style.color = special.color;
+          if (special && changed && t !== 1 && t !== 7) byte.style.color = special.color;
         }
         byte.onclick = (e) => { 
           if (e.detail === 2) return; // ignore if double-click
