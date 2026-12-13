@@ -226,6 +226,41 @@ function checkGoal(original, corrupted, goal) {
       }
       return true;
     }
+    case 'bit_count': {
+      let found = 0;
+      for (let i = 0; i < corrupted.length && found < goal.count; i++) {
+        if (original[i] !== corrupted[i]) {
+          let bits = 0;
+          let v = corrupted[i];
+          while (v) { bits += v & 1; v >>= 1; }
+          if (bits === goal.bits) found++;
+        }
+      }
+      return found >= goal.count;
+    }
+    case 'bit_distance': {
+      for (const off of goal.offsets) {
+        let diff = original[off] ^ corrupted[off];
+        let bits = 0;
+        while (diff) { bits += diff & 1; diff >>= 1; }
+        if (bits !== goal.distance) return false;
+      }
+      return true;
+    }
+    case 'bit_invert': {
+      for (const off of goal.offsets) {
+        if (corrupted[off] !== (~original[off] & 0xFF)) return false;
+      }
+      return true;
+    }
+    case 'consecutive': {
+      const diff = getDiff(original, corrupted);
+      if (diff.length !== goal.n) return false;
+      for (let i = 1; i < diff.length; i++) {
+        if (diff[i] - diff[i-1] !== 1) return false;
+      }
+      return true;
+    }
     default: return false;
   }
 }
@@ -370,6 +405,48 @@ function solve(original, goal) {
     case 'riddle':
       [0x61, 0x63, 0x65, 0x62, 0xFF, 0x0C].forEach((v, i) => { corrupted[i] = v; });
       break;
+    case 'bit_count': {
+      // Find bytes that DON'T have N bits set, change them TO have N bits
+      let found = 0;
+      for (let i = 0; i < corrupted.length && found < goal.count; i++) {
+        let bits = 0;
+        let v = original[i];
+        while (v) { bits += v & 1; v >>= 1; }
+        if (bits !== goal.bits) {
+          // Set the byte to a value with exactly goal.bits bits set
+          let target = 0;
+          for (let b = 0; b < goal.bits; b++) target |= (1 << b);
+          corrupted[i] = target;
+          found++;
+        }
+      }
+      break;
+    }
+    case 'bit_distance': {
+      for (const off of goal.offsets) {
+        // Flip exactly `distance` bits
+        let result = original[off];
+        for (let b = 0; b < goal.distance; b++) {
+          result ^= (1 << b);
+        }
+        corrupted[off] = result;
+      }
+      break;
+    }
+    case 'bit_invert': {
+      for (const off of goal.offsets) {
+        corrupted[off] = (~original[off] & 0xFF);
+      }
+      break;
+    }
+    case 'consecutive': {
+      // Find any N consecutive bytes and corrupt them
+      const start = 0;
+      for (let i = start; i < start + goal.n && i < corrupted.length; i++) {
+        corrupted[i] = (original[i] + 1) % 256;
+      }
+      break;
+    }
   }
   return corrupted;
 }
@@ -395,7 +472,7 @@ puzzles.forEach((p, i) => {
     pass++;
   } else {
     fail++;
-    failures.push(`#${i+1} ${p.title} (${p.goal.type})`);
+    failures.push(`#${i+1} ${p.title} (${p.goal.type})`); console.log(`FAIL: #${i+1} ${p.title} (${p.goal.type})`);
   }
 });
 
