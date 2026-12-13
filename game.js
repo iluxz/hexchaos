@@ -132,6 +132,7 @@ const Game = {
 
   init() {
     this.loadProgress();
+    this.babyMode = localStorage.getItem('hexchaos_baby') === 'on';
     this.buildPuzzles();
     this.updateMenu();
     Particles.init();
@@ -643,6 +644,15 @@ const Game = {
           byte.textContent = this.corrupted[pos].toString(16).toUpperCase().padStart(2, '0');
           if (special && changed && stype !== 1 && stype !== 7) byte.style.color = special.color;
         }
+        
+        // Baby mode: show offset label on each byte
+        if (this.babyMode) {
+          const lbl = document.createElement('span');
+          lbl.style.cssText = 'position:absolute;top:-10px;left:50%;transform:translateX(-50%);font-size:8px;color:var(--blue);opacity:0.7;pointer-events:none;white-space:nowrap';
+          lbl.textContent = '0x' + pos.toString(16).toUpperCase();
+          byte.style.position = 'relative';
+          byte.appendChild(lbl);
+        }
         byte.onclick = (e) => { 
           if (e.detail === 2) return; // ignore if double-click
           this.selected = pos; this.renderHex(); Sfx.click();
@@ -794,6 +804,18 @@ const Game = {
 
   submitPuzzle() {
     if (this.checkGoal()) {
+      // Baby mode: no stars, no completion
+      if (this.babyMode) {
+        this.setStatus('solved with BABY MODE - no stars, no completion credit', true);
+        Sfx.click();
+        setTimeout(() => {
+          this.showResult(true, 0);
+          document.getElementById('result-stars').textContent = 'NO STARS (baby mode)';
+          document.getElementById('result-msg').textContent = 'disable baby mode to earn stars and completion credit.';
+        }, 500);
+        return;
+      }
+      
       let stars = this.attemptsUsed === 0 ? 3 : this.attemptsUsed <= 2 ? 2 : 1;
       // Apply star penalty
       if (this.starPenalty > 0) {
@@ -1065,6 +1087,9 @@ const Game = {
     const sfxOn = localStorage.getItem('hexchaos_sfx') !== 'off';
     document.getElementById('sfx-toggle').textContent = sfxOn ? '[ SFX: ON ]' : '[ SFX: OFF ]';
     
+    const babyOn = localStorage.getItem('hexchaos_baby') === 'on';
+    document.getElementById('baby-toggle').textContent = `[ BABY MODE: ${babyOn ? 'ON' : 'OFF'} ]`;
+    
     const vol = localStorage.getItem('hexchaos_vol') || '30';
     document.getElementById('music-vol').value = vol;
     document.getElementById('music-vol-val').textContent = vol + '%';
@@ -1251,6 +1276,7 @@ const Game = {
     ten_corrupt: { name: 'Corruption Spree', desc: 'Corrupt 10 bytes in one puzzle', icon: '🦠' },
     light_mode: { name: 'Enlightened', desc: 'Switch to light theme', icon: '💡' },
   },
+  babyMode: false,
   tasMode: false,
   godmode: false,
   remoteWs: null,
@@ -1341,6 +1367,14 @@ const Game = {
     this.saveProgress();
     this.updateMenu();
     Sfx.achievement();
+  },
+
+  toggleBaby() {
+    this.babyMode = !this.babyMode;
+    localStorage.setItem('hexchaos_baby', this.babyMode ? 'on' : 'off');
+    document.getElementById('baby-toggle').textContent = `[ BABY MODE: ${this.babyMode ? 'ON' : 'OFF'} ]`;
+    if (this.screen === 'game-screen') this.renderHex();
+    Sfx.click();
   },
 
   toggleTas() {
