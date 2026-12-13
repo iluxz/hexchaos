@@ -952,6 +952,7 @@ const Game = {
       this.updateAttempts();
       
       if (this.attemptsLeft <= 0) {
+        clearInterval(this.timerInterval);
         Sfx.fail();
         this.showResult(false, 0);
       } else {
