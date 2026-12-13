@@ -100,6 +100,10 @@ const Game = {
   original: [],
   corrupted: [],
   selected: null,
+  specialBytes: [],
+  keyUnlocked: false,
+  starPenalty: 0,
+  mineHit: false,
   tutStep: 0,
 
   // free roam
@@ -120,7 +124,7 @@ const Game = {
     'changed bytes appear in <span class="highlight" style="color:var(--changed)">orange/red</span> so you can track them<br><br><span style="font-size:16px"><span style="color:var(--hex)">48</span> <span style="color:var(--changed)">F4</span> <span style="color:var(--hex)">6C</span> <span style="color:var(--changed)">A2</span></span><br><span style="color:var(--dim);font-size:13px">bytes 1 and 3 are corrupted</span>',
     'you have <span class="highlight">limited attempts</span> - think before you corrupt<br><br><span style="color:var(--dim);font-size:13px">submit wrong = lose an attempt<br>run out = puzzle failed</span>',
     'earn <span class="highlight">stars</span> by solving with fewer attempts<br><br><span style="font-size:24px;color:var(--yellow)">★ ★ ★</span><br><span style="color:var(--dim);font-size:13px">3 stars = no wasted attempts</span>',
-    'complete all 24 puzzles to unlock <span class="highlight">FREE ROAM</span><br><br><span style="color:var(--dim);font-size:13px">open any file, corrupt it, save it, launch it</span>',
+    'complete all 27 puzzles to unlock <span class="highlight">FREE ROAM</span><br><br><span style="color:var(--dim);font-size:13px">open any file, corrupt it, save it, launch it</span>',
     'the chaos awaits, agent. <span class="highlight">good luck.</span>',
   ],
 
@@ -209,9 +213,10 @@ const Game = {
       {
         title: 'MINEFIELD',
         desc: 'Corrupt at least 5 bytes, but DO NOT touch offsets 0, 4, 8',
-        hint: 'offsets 0, 4, and 8 are PROTECTED (shown in purple) - corrupt any other 5+ bytes',
+        hint: 'offsets 0, 4, and 8 are PROTECTED (shown in purple) - corrupt any other 5+ bytes. careful of hidden mines!',
         data: pad('PROTECT THESE: xxx KEEP SAFE'),
         goal: { type: 'except', min: 5, protected: [0, 4, 8] },
+        special: (() => { const s = new Array(64).fill(0); s[3] = 1; s[10] = 7; s[15] = 1; s[20] = 7; return s; })(),
         attempts: 5, diff: 4,
       },
       {
@@ -362,6 +367,42 @@ const Game = {
         goal: { type: 'offsets', offsets: [1,3,5,7,9,11,13,15,17,19,21,23,25] },
         attempts: 6, diff: 5,
       },
+      {
+        title: 'KEYMASTER',
+        desc: 'A KEY byte locks the file. Corrupt the key FIRST, then corrupt 4 more bytes.',
+        hint: 'the blue KEY byte must be corrupted before any other byte unlocks',
+        data: pad('FIND THE KEY AND UNLOCK THE CHAOS WITHIN THIS FILE'),
+        goal: { type: 'exactly', n: 5 },
+        special: (() => { const s = new Array(64).fill(0); s[10] = 6; return s; })(),
+        attempts: 5, diff: 4,
+      },
+      {
+        title: 'GOLD RUSH',
+        desc: 'Corrupt 4 bytes including the GOLD byte for a bonus star',
+        hint: 'the gold byte gives +1 star if you corrupt it. corrupt exactly 4 bytes.',
+        data: pad('FIND THE GOLDEN BYTE AND CLAIM YOUR BONUS REWARD_OK'),
+        goal: { type: 'exactly', n: 4 },
+        special: (() => { const s = new Array(64).fill(0); s[7] = 4; return s; })(),
+        attempts: 5, diff: 3,
+      },
+      {
+        title: 'CHAIN REACTION',
+        desc: 'Corrupt the CHAIN byte - it will auto-corrupt its neighbor!',
+        hint: 'the orange chain byte corrupts the next byte automatically. use it wisely.',
+        data: pad('TRIGGER THE CHAIN REACTION AND WATCH THE CORRUPTION_SPREAD'),
+        goal: { type: 'exactly', n: 3 },
+        special: (() => { const s = new Array(64).fill(0); s[5] = 5; return s; })(),
+        attempts: 5, diff: 4,
+      },
+      {
+        title: 'FIELD HOSPITAL',
+        desc: 'Use the HEAL bytes to fix corruption, then corrupt exactly 4 bytes',
+        hint: 'green heal bytes restore a random corrupted byte when touched. strategically heal and corrupt.',
+        data: pad('HEAL THE WOUNDED BYTES BEFORE DELIVERING THE FINAL_BLOW'),
+        goal: { type: 'exactly', n: 4 },
+        special: (() => { const s = new Array(64).fill(0); s[3] = 8; s[12] = 8; s[25] = 8; return s; })(),
+        attempts: 6, diff: 4,
+      },
     ];
   },
 
@@ -424,6 +465,58 @@ const Game = {
     this.showScreen('puzzle-screen');
   },
 
+  getByteStyle(pos) {
+    const t = this.specialBytes[pos] || 0;
+    switch(t) {
+      case 1: return { color: 'var(--red)', bg: 'rgba(255,68,68,0.15)', label: '💣' };
+      case 2: return { color: '#ff69b4', bg: 'rgba(255,105,180,0.1)', label: '💔' };
+      case 3: return { color: 'var(--purple)', bg: 'rgba(170,68,255,0.1)', label: '🛡️' };
+      case 4: return { color: 'var(--yellow)', bg: 'rgba(255,204,68,0.15)', label: '✨' };
+      case 5: return { color: 'var(--orange)', bg: 'rgba(255,136,68,0.1)', label: '⚡' };
+      case 6: return { color: 'var(--blue)', bg: 'rgba(68,136,255,0.15)', label: '🔑' };
+      case 7: return { color: 'var(--red)', bg: 'rgba(255,68,68,0.15)', label: '💣' };
+      case 8: return { color: 'var(--green)', bg: 'rgba(68,255,136,0.1)', label: '💚' };
+      default: return null;
+    }
+  },
+
+  handleByteCorrupt(pos) {
+    const t = this.specialBytes[pos] || 0;
+    if (t === 3) { this.setStatus('this byte is SHIELDED - cannot corrupt!', true); Sfx.fail(); return false; }
+    if (t === 6 && !this.keyUnlocked) { this.setStatus('find and corrupt the KEY byte first!', true); Sfx.fail(); return false; }
+    if (t === 6) { this.keyUnlocked = true; this.setStatus('KEY corrupted! all bytes unlocked!', false); Sfx.success(); }
+    if (t === 1) {
+      this.mineHit = true;
+      this.corrupted[pos] = (this.original[pos] + 1) % 256;
+      this.attemptsLeft--; this.updateAttempts(); Sfx.fail();
+      this.setStatus('BOOM! you hit a MINE byte! -1 attempt', true);
+      if (this.attemptsLeft <= 0) this.showResult(false, 0);
+      return true;
+    }
+    if (t === 7) { this.setStatus('that was a FAKE mine - safe!', false); Sfx.click(); }
+    if (t === 2) { this.starPenalty++; this.setStatus('STAR PENALTY byte! -1 star at end', true); Sfx.fail(); }
+    if (t === 4) { this.setStatus('GOLD byte! bonus star earned!', false); Sfx.success(); }
+    if (t === 5) {
+      const nb = pos + 1;
+      if (nb < this.corrupted.length && (this.specialBytes[nb] || 0) !== 3) {
+        this.corrupted[nb] = (this.original[nb] + 1) % 256;
+        this.setStatus(`CHAIN! corrupted neighbor 0x${nb.toString(16)}!`, false);
+        Sfx.corrupt();
+      }
+    }
+    if (t === 8) {
+      const changed = this.getDiff().filter(d => d !== pos);
+      if (changed.length > 0) {
+        const ht = changed[Math.floor(Math.random() * changed.length)];
+        this.corrupted[ht] = this.original[ht];
+        this.setStatus(`HEAL! byte 0x${ht.toString(16)} restored!`, false);
+        Sfx.success();
+      }
+    }
+    this.corrupted[pos] = (this.original[pos] + 1) % 256;
+    return true;
+  },
+
   // ---- PUZZLE PLAYING ----
   startPuzzle(id) {
     this.current = id;
@@ -433,6 +526,10 @@ const Game = {
     this.attemptsLeft = p.attempts;
     this.attemptsUsed = 0;
     this.selected = null;
+    this.specialBytes = p.special ? [...p.special] : new Array(p.data.length).fill(0);
+    this.keyUnlocked = !this.specialBytes.includes(6); // if no key byte, already unlocked
+    this.starPenalty = 0;
+    this.mineHit = false;
 
     document.getElementById('game-title').textContent = p.title;
     document.getElementById('game-desc').textContent = p.desc;
@@ -478,10 +575,21 @@ const Game = {
         
         const byte = document.createElement('span');
         byte.className = 'hex-byte';
-        if (this.original[pos] !== this.corrupted[pos]) byte.classList.add('changed');
+        const changed = this.original[pos] !== this.corrupted[pos];
+        const special = this.getByteStyle(pos);
+        if (changed) byte.classList.add('changed');
         if (this.selected === pos) byte.classList.add('selected');
         if (isProtected.includes(pos)) byte.classList.add('protected');
-        byte.textContent = this.corrupted[pos].toString(16).toUpperCase().padStart(2, '0');
+        if (special) byte.classList.add('special');
+        
+        if (special && !changed) {
+          byte.textContent = special.label;
+          byte.style.cssText = `background:${special.bg};font-size:11px;color:${special.color}`;
+          byte.title = `special byte type ${this.specialBytes[pos]}`;
+        } else {
+          byte.textContent = this.corrupted[pos].toString(16).toUpperCase().padStart(2, '0');
+          if (special && changed) byte.style.color = special.color;
+        }
         byte.onclick = (e) => { 
           if (e.detail === 2) return; // ignore if double-click
           this.selected = pos; this.renderHex(); Sfx.click();
@@ -495,7 +603,10 @@ const Game = {
         };
         byte.ondblclick = (e) => {
           e.preventDefault();
-          // TAS mode: corrupt to correct value
+          // Check special byte first
+          const handled = this.handleByteCorrupt(pos);
+          if (!handled) { this.selected = pos; this.renderHex(); return; }
+          // TAS mode
           if (this.tasMode) {
             const p = this.puzzles[this.current];
             const g = p.goal;
@@ -504,23 +615,16 @@ const Game = {
             if (g.type === 'range' && pos >= g.start && pos < g.end) correct = true;
             if (g.type === 'exactly' && pos < g.n) correct = true;
             if (g.type === 'except' && !g.protected.includes(pos)) correct = true;
-            if (g.type === 'magic' && pos < g.bytes.length) { this.corrupted[pos] = g.bytes[pos]; this.selected = pos; this.renderHex(); Sfx.corrupt(); return; }
-            if (correct) {
-              this.corrupted[pos] = (this.original[pos] + 1) % 256;
-            } else {
-              this.corrupted[pos] = this.original[pos];
-            }
-          } else {
-            this.corrupted[pos] = Math.floor(Math.random() * 256);
+            if (g.type === 'magic' && pos < g.bytes.length) { this.corrupted[pos] = g.bytes[pos]; }
+            else if (correct) { this.corrupted[pos] = (this.original[pos] + 1) % 256; }
+            else { this.corrupted[pos] = this.original[pos]; }
           }
           this.selected = pos;
           this.renderHex();
           Sfx.corrupt();
-          // Achievement: first corrupt
           this.unlockAchievement('first_corrupt', 'Point of No Return');
-          // Achievement: ten corrupt
           if (this.getDiff().length >= 10) this.unlockAchievement('ten_corrupt', 'Corruption Spree');
-          this.setStatus(`corrupted byte at offset 0x${pos.toString(16).toUpperCase()}`);
+          if (!this.setStatus.called) this.setStatus(`corrupted byte at offset 0x${pos.toString(16).toUpperCase()}`);
         };
         rowDiv.appendChild(byte);
         
@@ -625,7 +729,20 @@ const Game = {
 
   submitPuzzle() {
     if (this.checkGoal()) {
-      const stars = this.attemptsUsed === 0 ? 3 : this.attemptsUsed <= 2 ? 2 : 1;
+      let stars = this.attemptsUsed === 0 ? 3 : this.attemptsUsed <= 2 ? 2 : 1;
+      // Apply star penalty
+      if (this.starPenalty > 0) {
+        stars = Math.max(1, stars - this.starPenalty);
+        this.setStatus(`${this.starPenalty} star penalty applied!`, true);
+      }
+      // Gold bonus
+      const goldCount = this.specialBytes.filter(t => t === 4).length;
+      const goldCorrupted = this.getDiff().filter(d => this.specialBytes[d] === 4).length;
+      if (goldCorrupted > 0) {
+        stars = Math.min(3, stars + 1);
+        this.setStatus(`GOLD BONUS! +1 star`, false);
+      }
+      
       this.completed[this.current] = true;
       this.stars[this.current] = Math.max(this.stars[this.current], stars);
       this.saveProgress();
@@ -964,7 +1081,7 @@ const Game = {
   // ---- ACHIEVEMENTS ----
   achievementDefs: {
     tutorial: { name: 'Curious Student', desc: 'Complete the tutorial', icon: '📖' },
-    all_solved: { name: 'CHAOS MASTER', desc: 'Complete all 24 puzzles', icon: '👑' },
+    all_solved: { name: 'CHAOS MASTER', desc: 'Complete all 27 puzzles', icon: '👑' },
     perfect_0: { name: 'Flawless Start', desc: '3 stars on First Corruption', icon: '⭐' },
     perfect_1: { name: 'Surgeon', desc: '3 stars on Surgical Strike', icon: '🔪' },
     perfect_2: { name: 'Demolition Expert', desc: '3 stars on Zone Destroyer', icon: '💥' },
