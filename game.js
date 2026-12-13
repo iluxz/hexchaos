@@ -248,6 +248,7 @@ const Game = {
   updateMenu() {
     const done = this.completed.filter(Boolean).length;
     document.getElementById('puzzle-progress').textContent = `${done}/8 complete`;
+    document.getElementById('ach-progress').textContent = `${this.achievements.size} unlocked`;
     const btn = document.getElementById('freeroam-btn');
     if (done === 8) {
       btn.classList.remove('locked');
