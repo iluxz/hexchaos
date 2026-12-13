@@ -145,6 +145,11 @@ const Game = {
       const s = JSON.parse(localStorage.getItem('hexchaos_save') || '{}');
       this.completed = s.completed || Array(this.puzzles.length).fill(false);
       this.stars = s.stars || Array(this.puzzles.length).fill(0);
+      // Migrate old saves: resize arrays to match current puzzle count
+      while (this.completed.length < this.puzzles.length) this.completed.push(false);
+      while (this.stars.length < this.puzzles.length) this.stars.push(0);
+      this.completed.length = this.puzzles.length;
+      this.stars.length = this.puzzles.length;
       this.achievements = new Set(s.achievements || []);
       this.secretsFound = new Set(s.secrets || []);
       this.titleClicks = s.titleClicks || 0;
@@ -1152,7 +1157,7 @@ const Game = {
 
   startMusic() {
     if (!this.music) {
-      this.music = new Audio('file:///D:/Cube/void-records-2/tracks/m14-Bbndg5jgeCI.webm');
+      this.music = new Audio('m14-Bbndg5jgeCI.webm');
       this.music.loop = true;
       const vol = (localStorage.getItem('hexchaos_vol') || '30') / 100;
       this.music.volume = vol;
